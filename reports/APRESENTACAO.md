@@ -195,7 +195,67 @@ O AUC do teste (0,7925) ficou próximo ao da CV (0,7906) e da validação (0,789
 
 ---
 
-## 5. Limitações (diga antes que perguntem)
+## 5. Em linguagem simples: o que os números querem dizer
+
+Esta seção serve para explicar o resultado a quem não é da área (parte da banca, gestores, família). Todos os números são do **teste**, a parte dos dados que o modelo nunca viu.
+
+### 5.1 As métricas, uma por uma
+
+| Métrica | Valor | Como explicar para um leigo |
+|---|---|---|
+| **AUC** | 0,79 | Pegue ao acaso um cliente que pagou e um que atrasou. Em **79 de cada 100** sorteios, o modelo dá nota de risco maior a quem de fato atrasou. Jogar uma moeda acertaria 50; um modelo perfeito, 100. |
+| **Gini** | 0,585 | É o mesmo AUC numa régua em que 0 é "chute" e 1 é "perfeito" (Gini = 2 × AUC − 1). É a métrica que os bancos costumam usar, e entre 0,5 e 0,6 já é considerado um bom modelo de varejo. |
+| **KS** | 0,447 | Existe uma nota de corte em que o modelo separa os grupos ao máximo: abaixo dela ficam 44,7 pontos percentuais a mais dos maus pagadores do que dos bons. Acima de 0,40 é considerado bom em crédito. |
+| **PR-AUC** | 0,286 | Mede o quanto o modelo acerta quando aponta alguém como arriscado. Se chutasse, acertaria na taxa da base (8%). O modelo fica em **3,5 vezes** isso. |
+| **Brier** | 0,0656 | É o "erro médio" da probabilidade prevista (quanto menor, melhor). Dizer "8% de risco" para todo mundo daria 0,0742; o modelo erra **12% menos**. |
+| **Calibração** | PD média 8,06% × real 8,07% | Quando o modelo diz "3,6% de chance de atrasar", de cada 100 clientes assim **3,7 atrasam**. A probabilidade pode ser usada como número de verdade, e não só como ranking. |
+
+💬 *"O AUC diz se o modelo coloca as pessoas na ordem certa. A calibração diz se o número que ele dá é verdadeiro. Para concessão de crédito eu preciso dos dois: a ordem para decidir quem aprovar e o número para calcular quanto vou perder."*
+
+### 5.2 A política de crédito, como uma regra de negócio
+
+**1. A nota (score de 0 a 1000).** A probabilidade de atraso vira uma nota, como no Serasa: **quanto maior, melhor o cliente**.
+- 600 pontos = para cada 50 clientes que pagam, 1 atrasa.
+- **A cada 40 pontos a mais, o risco cai pela metade**: 640 pontos = 1 em 100; 560 pontos = 1 em 25.
+
+**2. A conta que define quem é aprovado.** A cada R$ 100 emprestados:
+- se o cliente paga, o banco **ganha R$ 10** (margem de 10%);
+- se o cliente não paga, o banco **perde R$ 45** (perde 45% do valor depois da recuperação, número padrão de Basileia).
+
+Ou seja, **um calote apaga o lucro de 4,5 bons clientes**. Vale emprestar enquanto "chance de pagar × 10" for maior que "chance de atrasar × 45". Esse ponto de virada é **18,2% de chance de atraso** (10 ÷ 55).
+
+**3. O corte escolhido.** Testei todos os cortes possíveis na validação e escolhi o que deu mais lucro: **18,75% de risco, ou score 459**. Ficou quase igual aos 18,2% da conta teórica, outro sinal de que as probabilidades do modelo são confiáveis.
+- **Score ≥ 459** → aprova.
+- **Score < 459** → recusa.
+
+**4. As faixas (semáforo de risco).**
+| Faixa | Score | Risco previsto | Atraso real | Fatia dos clientes | Leitura |
+|---|---|---|---|---|---|
+| A | 586 ou mais | < 2,5% | 1,4% | 28,5% | cliente excelente |
+| B | 544–585 | 2,5–5% | 3,7% | 25,1% | bom |
+| C | 501–543 | 5–10% | 7,0% | 21,8% | na média da base |
+| D | 459–500 | 10–18,75% | 14,2% | 13,9% | arriscado, mas ainda lucrativo |
+| E | abaixo de 459 | > 18,75% | 30,2% | 10,8% | **recusado** |
+
+As faixas A–D foram aprovadas na simulação. Separá-las serve para usos futuros (por exemplo, limite ou juros diferentes por faixa), mas isso **não foi simulado**.
+
+### 5.3 O que a política entrega
+
+| Pergunta | Resposta (teste) |
+|---|---|
+| Quantos clientes são aprovados? | **89 de cada 100** |
+| Dos maus pagadores, quantos são barrados? | **4 de cada 10** (recall de 40,2%) |
+| Dos recusados, quantos eram maus de fato? | **3 de cada 10** (precisão de 30,2%) |
+| Quanto cai a inadimplência da carteira? | De **8,1% para 5,4%**, um terço a menos |
+| E o lucro? | **+9,9%** sobre aprovar todo mundo e +2,3% sobre o scorecard tradicional |
+
+**"Mas então 7 em cada 10 recusados eram bons pagadores?"** Sim, e mesmo assim recusar compensa. Um cliente da faixa E tem cerca de 30% de chance de atrasar. Em cada R$ 100 emprestados a ele, o banco espera ganhar 0,70 × R$ 10 = R$ 7 e perder 0,30 × R$ 45 = R$ 13,50, ou seja, **perder R$ 6,50 em média**. Quem quiser recusar menos bons pagadores pode subir o corte, mas o lucro cai.
+
+💬 *"Em uma frase: recusando só 1 em cada 9 pedidos, o banco deixa de fora 40% dos calotes, a inadimplência da carteira cai um terço e o lucro sobe 10%. E a regra de corte não foi um chute: ela sai da conta de quanto se ganha com um bom cliente e quanto se perde com um mau."*
+
+---
+
+## 6. Limitações (diga antes que perguntem)
 1. **Sem validação out-of-time**: não há data de aplicação, então as métricas não medem degradação ao longo do tempo. Em produção seriam necessários validação por safra e monitoramento de PSI.
 2. **Alvo de default precoce**: "atraso de mais de X dias nas Y primeiras parcelas", com X e Y não informados. É uma PD de atraso precoce, não de perda definitiva.
 3. **Base traduzida**: o dicionário foi mapeado por posição, e há nomes enganosos (ex.: `qtd_parcelas_vencidas_acumulada` significa parcelas *pagas*).
@@ -206,7 +266,7 @@ O AUC do teste (0,7925) ficou próximo ao da CV (0,7906) e da validação (0,789
 
 ---
 
-## 6. Perguntas prováveis da banca
+## 7. Perguntas prováveis da banca
 
 **"Por que LightGBM e não só regressão logística?"**
 💬 *"Testei os dois. A regressão logística com WoE, padrão de mercado, teve AUC de 0,774 no teste; o LightGBM, 0,792. Ele captura interações e não linearidades, como o prazo implícito, que tem efeitos diferentes em 12, 24 ou 36 meses. Para não perder a interpretabilidade, usei restrições monotônicas e SHAP."*
@@ -243,7 +303,7 @@ O AUC do teste (0,7925) ficou próximo ao da CV (0,7906) e da validação (0,789
 
 ---
 
-## 7. Glossário rápido
+## 8. Glossário rápido
 | Termo | Explicação em uma frase |
 |---|---|
 | **PD** | Probabilidade de default (inadimplência) do cliente |
@@ -267,7 +327,7 @@ O AUC do teste (0,7925) ficou próximo ao da CV (0,7906) e da validação (0,789
 
 ---
 
-## 8. Roteiro de slides sugerido (~15 min)
+## 9. Roteiro de slides sugerido (~15 min)
 | # | Slide | Tempo | Conteúdo |
 |---|---|---|---|
 | 1 | Problema | 1 min | Concessão de crédito, PD e objetivo |
@@ -279,7 +339,7 @@ O AUC do teste (0,7925) ficou próximo ao da CV (0,7906) e da validação (0,789
 | 7 | Modelagem | 2 min | Tabela de modelos, Optuna, monotonicidade |
 | 8 | Explicabilidade | 1,5 min | `05_shap_global.png` + caso da idade |
 | 9 | Resultado no teste | 1,5 min | Tabela LightGBM × WoE + `06_roc_calibracao.png` |
-| 10 | Política | 1,5 min | Score, faixas A–E, `06_lucro_cutoff.png`, cutoff ≈ equilíbrio teórico |
-| 11 | Limitações e próximos passos | 1 min | Seção 5 |
+| 10 | Política | 1,5 min | Score, faixas A–E, `06_lucro_cutoff.png`, cutoff ≈ equilíbrio teórico; explicação leiga da seção 5 |
+| 11 | Limitações e próximos passos | 1 min | Seção 6 |
 
 Todas as figuras estão em `reports/figures/`. Os números completos estão em `reports/*.md` e `reports/06_resultados.json`.
