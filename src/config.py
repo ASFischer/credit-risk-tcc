@@ -1,4 +1,4 @@
-"""Configurações das Etapas 1 e 2: caminhos, tabelas, chaves e listas de colunas decididas à mão."""
+"""Configurações das Etapas 1 a 4: caminhos, tabelas, chaves e listas de colunas decididas à mão."""
 from pathlib import Path  # caminhos que funcionam no Windows e no Linux
 
 RAIZ = Path(__file__).resolve().parents[1]  # pasta raiz do projeto
@@ -7,6 +7,9 @@ INTERIM = RAIZ / "data" / "interim"  # Parquets filtrados gerados pela Etapa 1
 PROCESSED = RAIZ / "data" / "processed"  # base final por cliente gerada pela Etapa 2
 REPORTS = RAIZ / "reports" / "etapa_01"  # CSVs de saída da Etapa 1
 REPORTS_02 = RAIZ / "reports" / "etapa_02"  # CSVs de saída da Etapa 2
+REPORTS_03 = RAIZ / "reports" / "etapa_03"  # CSVs de saída da Etapa 3
+REPORTS_04 = RAIZ / "reports" / "etapa_04"  # CSVs de saída da Etapa 4
+MODELOS = RAIZ / "models"  # modelos treinados salvos
 
 SENTINELA = 365243  # código usado no Home Credit para "data não existe" (≈ 1000 anos)
 ALVO = "tem_atraso"  # 1 = inadimplente, 0 = adimplente
@@ -93,3 +96,30 @@ SAEM = {
 # Atributos sensíveis: genero e estado_civil ficam fora das features; qtd_filhos é feature e também entra na checagem
 COLUNAS_JUSTICA = ["genero", "estado_civil", "qtd_filhos"]
 FORA_DO_MODELO = ["genero", "estado_civil"]  # guardadas na base só para a checagem de justiça
+
+# ---- Etapa 3: divisão treino/validação/teste ----
+SEMENTE = 42  # torna a divisão reproduzível
+PROPORCOES = (0.70, 0.15, 0.15)  # treino, validação, teste (decisão 23)
+
+# ---- Etapa 4: baseline LightGBM ----
+FEATURES_FORA = ["id_cliente", ALVO] + FORA_DO_MODELO  # colunas que não entram como features
+# Padrões do LightGBM (baseline honesto); só fixa o que precisa de valor (decisão 33)
+PARAMS_BASE = dict(
+    objective="binary",  # classificação binária
+    metric="auc",  # único critério do early stopping (sem eval_metric no fit, senão o logloss também pararia)
+    learning_rate=0.05,  # passo de cada árvore
+    n_estimators=10000,  # teto; o early stopping de 200 rodadas corta antes
+    random_state=SEMENTE,  # reprodutível
+    n_jobs=-1,  # todos os núcleos
+    verbose=-1,  # sem log
+)
+
+# Achadas no baseline da Etapa 4 (124 features) e removidas na Etapa 2 (decisão 36): sem uso pelo modelo
+_SEM_USO = "baseline da Etapa 4: gain 0 (nunca usada em um corte)"
+_SHAP_ZERO = "baseline da Etapa 4: |SHAP| médio < 0,0001 na validação"
+REMOVIDAS_ETAPA_04 = {
+    "moda_fundo_reparacao": _SEM_USO, "tem_telefone_trabalho": _SEM_USO,
+    **{f: _SHAP_ZERO for f in ["dias_vencido_bur_max", "moda_estado_emergencia", "qtd_solicitacoes_bureau_hora",
+                               "regiao_registro_diferente_trabalho", "flag_documento_5", "possui_carro",
+                               "regiao_registro_diferente_moradia", "flag_documento_8"]},
+}

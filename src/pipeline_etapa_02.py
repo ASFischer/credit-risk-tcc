@@ -47,6 +47,11 @@ del anteriores, por_contrato  # libera memória
 # 5) base por cliente e seleção pelos mesmos critérios da Etapa 1 (sem olhar o alvo)
 base = features.montar_base(treino, bureau_cli, anteriores_cli)  # treino + histórico
 validacao = eda.validar_colunas(base.drop(columns=config.FORA_DO_MODELO), "base_modelo")  # mede e decide
+# features sem uso achadas no baseline da Etapa 4 (decisão 36): saem aqui, e o motivo fica em features.csv
+sem_uso = validacao["coluna"].isin(config.REMOVIDAS_ETAPA_04)
+assert sem_uso.sum() == len(config.REMOVIDAS_ETAPA_04)  # todas existem na base
+validacao.loc[sem_uso, "decisao"] = "descartar"
+validacao.loc[sem_uso, "motivo"] = validacao.loc[sem_uso, "coluna"].map(config.REMOVIDAS_ETAPA_04)
 origem = validacao["coluna"].map(features.descrever)  # (tabela de origem, como é calculada)
 validacao.insert(2, "origem", origem.str[0]); validacao.insert(3, "como_calculada", origem.str[1])  # ao lado do nome
 escolhidas = validacao.loc[validacao["decisao"] == "manter", "coluna"].tolist()  # "discutir" fica fora até o usuário decidir

@@ -190,6 +190,8 @@ Limpar as 7 tabelas, transformar o histórico (bureau e pedidos anteriores) em *
 
 Resultado: `data/processed/base_modelo.parquet`, com **307.511 clientes** (1 linha cada, `id_cliente` único) e **128 colunas**: `id_cliente`, `tem_atraso`, `genero` e `estado_civil` (as duas últimas só para a checagem de justiça) e **124 features**.
 
+> **Atualização da Etapa 4 (decisão 36):** o baseline achou 10 dessas 124 features sem utilidade e elas foram removidas **neste script** (`config.REMOVIDAS_ETAPA_04`, aplicada em `pipeline_etapa_02.py`; o motivo de cada uma está em `reports/etapa_02/features.csv`). A base final tem **118 colunas: 114 features** (as tabelas e contagens desta seção descrevem a base de 124, antes dessa remoção). As Etapas 2, 3 e 4 foram reexecutadas.
+
 ### Como rodar
 ```
 .venv\Scripts\python -m pytest tests/
@@ -447,11 +449,155 @@ B3. Colunas originais do histórico que ficaram por meio das features (destino d
 6. `dias_ate_primeiro_saque` voltou pela decisão 8b, mas nenhuma feature desta etapa usa a coluna, então ela saiu como "não agregada".
 7. 1,10% dos clientes têm algum crédito vencido no bureau (`dias_vencido_bur_max` > 0). É o mesmo número da Etapa 1, o que confirma que a agregação não perdeu esse sinal raro.
 
-### Perguntas para o usuário (antes da próxima etapa)
-1. **Divisão treino/validação/teste:** aleatória e estratificada pelo alvo, com a limitação de não haver teste fora do tempo (decisão 22). Proporção sugerida: 70% / 15% / 15%. Concorda?
-2. **Flags de última aplicação (achado 2):** trocar a soma pela **contagem de pedidos com flag 0** (o evento raro), ou aceitar o descarte? (Recomendo: trocar pela contagem de 0. É uma linha em `agregar_anteriores`.)
-3. **`sem_emprego` (achado 1):** aceitar o descarte, já que a informação está em `tem_telefone_trabalho`? (Recomendo: sim.)
-4. **Colunas não agregadas** (categóricas dos pedidos anteriores, `valor_credito_limite`, saques do cartão etc.): deixar para depois da primeira modelagem e incluir só se o modelo pedir? (Recomendo: sim, como já foi decidido.)
+### Perguntas para o usuário (antes da próxima etapa): respondidas em 2026-12-09
+1. **Divisão treino/validação/teste:** aleatória e estratificada pelo alvo, com a limitação de não haver teste fora do tempo (decisão 22). Proporção sugerida: 70% / 15% / 15%. **Resposta: sim, 70/15/15 (decisão 23).**
+2. **Flags de última aplicação (achado 2):** trocar a soma pela **contagem de pedidos com flag 0** (o evento raro), ou aceitar o descarte? **Resposta: aceitar o descarte (decisão 26).**
+3. **`sem_emprego` (achado 1):** aceitar o descarte, já que a informação está em `tem_telefone_trabalho`? **Resposta: sim, aceitar (decisão 27).**
+4. **Colunas não agregadas** (categóricas dos pedidos anteriores, `valor_credito_limite`, saques do cartão etc.): deixar para depois da primeira modelagem e incluir só se o modelo pedir? **Resposta: sim (decisão 28).**
+
+---
+
+## Etapa 3: Divisão treino/validação/teste
+
+### Objetivo da etapa
+Dividir `base_modelo.parquet` em treino, validação e teste (70/15/15, aleatória e estratificada pelo alvo) e fixar as categorias das variáveis categóricas **só com o treino**. Só o LightGBM vai usar os arquivos; árvore usa só a ordem dos valores, então não há padronização, imputação nem corte de extremos (decisão 24).
+
+### Como rodar
+```
+.venv\Scripts\python -m pytest tests/
+.venv\Scripts\python -m src.pipeline_etapa_03
+.venv\Scripts\jupyter nbconvert --to notebook --execute --inplace notebooks/03_split.ipynb
+```
+A Etapa 2 precisa rodar antes. O ambiente é `credit-risk-dev/.venv` (criado com `python -m venv .venv` e `pip install -r requirements.txt`); novas bibliotecas entram em `requirements.txt` conforme o desenvolvimento.
+
+### O que é cada arquivo
+| Arquivo | Papel |
+|---|---|
+| `src/config.py` | ganhou `REPORTS_03`, `SEMENTE` (42) e `PROPORCOES` (0,70/0,15/0,15) |
+| `src/split.py` | `dividir` (2 × `train_test_split` estratificado), `ajustar_categorias` (fit só no treino), `aplicar_categorias` (nunca vista → `"outros"`) |
+| `src/pipeline_etapa_03.py` | lê a base → divide → fixa categorias → confere → salva |
+| `tests/test_split.py` | proporções, ids disjuntos, taxa do alvo, fit só no treino, nulo, categorias iguais |
+| `notebooks/03_split.ipynb` | conferências curtas (sem olhar o alvo nas comparações de features) |
+| `data/processed/treino.parquet`, `validacao.parquet`, `teste.parquet` | as 3 partes, com as mesmas 128 colunas da base |
+| `reports/etapa_03/divisao.csv` | linhas, % da base, inadimplentes, taxa do alvo e % de cada gênero por parte |
+| `reports/etapa_03/categorias.csv` | categorias do treino com a frequência; mais uma linha por coluna com as nunca vistas na validação e no teste |
+
+### Divisão
+| Parte | Linhas | % da base | Inadimplentes | Taxa do alvo |
+|---|---|---|---|---|
+| treino | 215.257 | 70,0% | 17.377 | 8,073% |
+| validação | 46.127 | 15,0% | 3.724 | 8,073% |
+| teste | 46.127 | 15,0% | 3.724 | 8,073% |
+
+O gênero também ficou equilibrado: 34,2% / 34,1% / 34,0% de `M` e 65,8% / 65,9% / 66,0% de `F` (treino / validação / teste), então a checagem de justiça não terá uma parte desbalanceada.
+
+### Categorias
+As categóricas (13 antes da remoção da decisão 36; **10 nas features**, mais `genero` e `estado_civil`) ficam com as categorias vistas no treino, mais `"outros"`, **iguais nas 3 partes** (o LightGBM depende disso). Não houve agrupamento das raras (decisão 25). Categorias nunca vistas no treino: **0 linhas** na validação e no teste em todas as 13 colunas, então `"outros"` existe como proteção para dados novos, mas não foi usado.
+
+### Achados
+1. A divisão preservou a taxa do alvo (8,073% em todas as partes) e o perfil de gênero.
+2. Nenhuma categoria da validação/teste ficou fora do treino; com 215 mil linhas de treino, isso era esperado.
+3. A seleção da Etapa 2 (quase constante, |r|, nulos) foi feita na base inteira, antes da divisão (limitação da decisão 23).
+
+### Regras para a modelagem
+1. Early stopping e hiperparâmetros só na validação; o **teste é lido uma única vez**, com o modelo final (decisão 29).
+2. Seleção de features pelo alvo, se houver, só com o treino (decisão 21).
+3. Colunas não agregadas só entram se a 1ª modelagem pedir (decisão 28).
+
+## Etapa 4: Baseline LightGBM e avaliação
+
+### Objetivo da etapa
+Treinar o **primeiro LightGBM (baseline)** com os padrões da biblioteca, medir o que ele achou e **fixar o espaço de busca** do tuning. Tuning, modelo final e a leitura única do teste ficam para a Etapa 5. O pipeline **não lê `teste.parquet`** (regra da decisão 29; um assert não prova isso, então a regra fica no comentário do código).
+
+### Como rodar
+```
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python -m pytest tests/
+.venv\Scripts\python -m src.pipeline_etapa_04
+.venv\Scripts\jupyter nbconvert --to notebook --execute --inplace notebooks/04_modelagem_baseline.ipynb
+```
+A Etapa 3 precisa rodar antes. O pipeline leva cerca de 2 minutos (treina o baseline e o modelo com peso). `credit-risk-dev` ainda não tem `.venv`: a execução desta etapa usou o de `credit-risk-tcc`, que já tinha `lightgbm` e `scikit-learn`.
+
+### O que é cada arquivo
+| Arquivo | Papel |
+|---|---|
+| `src/config.py` | ganhou `REPORTS_04`, `MODELOS`, `FEATURES_FORA` e `PARAMS_BASE` |
+| `src/modelo.py` | `separar` (X com 114 features + y) e `treinar` (LightGBM, early stopping de 200 rodadas na validação) |
+| `src/avaliacao.py` | `ks`, `metricas`, `decis` (calibração e ordenação), `por_grupo` (justiça) |
+| `src/pipeline_etapa_04.py` | referência → baseline → modelo com peso (só registro) → métricas, decis, grupos, curva, importância → salva |
+| `tests/test_avaliacao.py` | modelo perfeito/aleatório, decis, `por_grupo`, `separar` |
+| `notebooks/04_modelagem_baseline.ipynb` | ROC/KS, curva de aprendizado, decis, importância, SHAP, justiça |
+| `models/lgbm_baseline.txt` | o baseline salvo |
+| `reports/etapa_04/metricas.csv` | modelo (referência, baseline, baseline com peso) × parte (treino, validação) |
+| `reports/etapa_04/decis.csv`, `por_grupo.csv`, `curva.csv` | decis da validação, AUC e PD por gênero/estado civil, AUC por iteração |
+| `reports/etapa_04/importancia.csv` | gain, split, SHAP médio (do próprio LightGBM), posição e % acumulado do gain |
+
+### Prontidão (conferida antes de treinar)
+| Checagem | Resultado |
+|---|---|
+| Linhas | 215.257 / 46.127 / 46.127 = 307.511 |
+| `id_cliente` disjunto; taxa do alvo | sim; 8,073% nas 3 partes |
+| Colunas e ordem | iguais; 128 = id, alvo, `genero`, `estado_civil` + **124 features** (118 e **114** depois da decisão 36) |
+| Tipos das features | 124: 93 float, 18 int, 13 `category`; 114: 91 float, 13 int, 10 `category` |
+| Categorias iguais nas 3 partes | sim (`tipo_organizacao` = 58, a maior) |
+| `inf` / 365243 / constantes / duplicadas | 0 / 0 / 0 / 0 |
+| Maior % de nulos | 83,3% (`pago_minimo_car_media_ant_media`); o LightGBM trata nulos |
+| Sinal de vazamento (|r| com o alvo no treino) | máximo 0,178 (`score_externo_3`); nenhuma feature "perfeita" |
+
+### Baseline × referência
+A **referência ingênua** é só a média dos 3 scores externos (nulos pela mediana do treino). O baseline rodou duas vezes: com as **124 features** (onde achou as sem utilidade) e com as **114** (depois da remoção, decisão 36). A segunda é a que vale daqui para frente; os arquivos de `reports/etapa_04/` são os dela.
+
+| Modelo | Parte | AUC | Gini | KS | PR-AUC | Brier | PD média |
+|---|---|---:|---:|---:|---:|---:|---:|
+| referência | validação | 0,7148 | 0,430 | 0,330 | 0,188 | — | — |
+| baseline, 124 features | treino | 0,8917 | 0,784 | 0,620 | 0,508 | 0,0560 | 8,08% |
+| baseline, 124 features | validação | 0,7787 | 0,557 | 0,424 | 0,274 | 0,0663 | 7,92% |
+| **baseline, 114 features** | treino | 0,8907 | 0,782 | 0,620 | 0,503 | 0,0562 | 8,08% |
+| **baseline, 114 features** | **validação** | **0,7786** | 0,557 | 0,423 | 0,272 | 0,0664 | 7,92% |
+| baseline com peso, 114 | validação | 0,7779 | 0,556 | 0,421 | 0,273 | 0,1782 | 38,2% |
+
+A taxa real é 8,07%. O baseline ganha da referência por **+0,064 de AUC**. Tirar as 10 features mudou o AUC da validação em 0,0001 (ruído; o limite do ruído é ~0,002), então a remoção não custou nada. O peso de classe não muda o AUC (0,7779 × 0,7786) e infla a PD média de 8% para 38%, então não segue adiante (decisão 31).
+
+### Decis (validação, 114 features)
+A taxa real sobe **em todos os 10 decis** (1,15% → 29,03%) e a PD média acompanha de perto (1,13% → 29,70%). O decil 10 captura 64% dos inadimplentes e tem lift de 3,6; o decil 1 tem 1,15% de inadimplência. A PD fica levemente abaixo da taxa real nos decis 7 a 9.
+
+### Importância
+1. **Os 3 scores externos** somam 33% do gain (posições 1, 2 e 4 nas duas rodadas): `score_externo_3` (14,6%), `score_externo_2` (13,4%), `score_externo_1` (5,0%); `tipo_organizacao` é a 3ª (gain), mas só a 6ª por SHAP.
+2. As 38 primeiras features somam 80% do gain.
+3. **Features removidas (decisão 36):** no baseline de 124 features, `moda_fundo_reparacao` e `tem_telefone_trabalho` tinham gain 0 (nunca usadas em um corte) e outras 8 tinham SHAP médio < 0,0001: `dias_vencido_bur_max`, `moda_estado_emergencia`, `qtd_solicitacoes_bureau_hora`, `regiao_registro_diferente_trabalho`, `flag_documento_5`, `possui_carro`, `regiao_registro_diferente_moradia`, `flag_documento_8`. Foram removidas **uma vez só**: com as 114, o próximo grupo já tem SHAP de 0,0002 a 0,0006 (`tem_email`, `cidade_registro_diferente_trabalho`, `flag_documento_6` etc.), e continuar cortando seria perseguir ruído.
+
+### Justiça (1ª checagem, validação)
+AUC parecido entre os grupos (0,777 em `F` e 0,772 em `M`; 0,75 a 0,79 no estado civil; `Unknown` tem 1 linha). Em `M` a PD média (9,2%) fica abaixo da taxa real (10,1%) e em `F` acima (7,3% × 7,1%): o modelo subestima um pouco o risco dos homens. **Só registrado** (decisão do usuário, 2026-12-09): `genero` não é feature do modelo, então não há o que tratar na política; a checagem completa fica para a política.
+
+### Achados
+1. **Sobreajuste forte:** AUC 0,891 no treino × 0,779 na validação, gap de **0,112** (limite de atenção: 0,05). É o alvo principal do tuning (regularização).
+2. O early stopping parou na iteração **482** (`best_iteration`), que é o pico da AUC de validação em `curva.csv`: confirma que só a AUC foi usada como critério. Não há sinal de `learning_rate` alto.
+3. Sem sinal de vazamento: a feature mais importante é um score externo, a esperada nesta base, e o AUC de 0,78 está na faixa típica dela.
+4. Ordenação e calibração aceitáveis sem calibrar: PD média 7,9% × 8,07% real, decis em ordem.
+5. 10 features sem utilidade removidas sem perda de AUC (decisão 36).
+6. Limitação: o AUC da validação é otimista (ela faz early stopping **e** tuning; erro-padrão ≈ 0,004). O teste dá o número honesto (decisão 35).
+
+### Espaço de busca da Etapa 5 (documentado agora, implementado lá)
+Optuna TPE (`seed=42`), ~100 tentativas, objetivo = AUC na validação com early stopping; durante a busca `learning_rate = 0,05`, e o modelo final usa 0,02 (decisão 34).
+
+| Parâmetro | Faixa | Escala |
+|---|---|---|
+| `num_leaves` | 16–256 | log |
+| `min_child_samples` | 50–1000 | log |
+| `feature_fraction` | 0,3–0,9 | linear |
+| `bagging_fraction` (+ `bagging_freq=1`) | 0,6–1,0 | linear |
+| `lambda_l1` | 1e-3–10 | log |
+| `lambda_l2` | 1e-3–100 | log |
+| `cat_smooth` | 1–100 | log |
+| `min_data_per_group` | 50–500 | log |
+
+Fora da busca: `scale_pos_weight`, `max_depth` (`num_leaves` já controla), `objective` e `metric`. Dado o gap do achado 1, as faixas de regularização (`min_child_samples`, `lambda_*`, `feature_fraction`) são as que mais importam.
+
+### Perguntas para a Etapa 5
+1. **Restrição monotônica** em `score_externo_1..3` (PD cai quando o score sobe)? Deixa o score explicável para a política, com custo pequeno de AUC. **Em aberto:** decidir na Etapa 5, comparando o AUC com e sem a restrição.
+2. **Tirar as 10 features sem utilidade?** **Resposta: sim, no script de features (Etapa 2), documentando o achado desta etapa (decisão 36).**
+3. **Risco dos homens subestimado:** tratar na política ou só registrar? **Resposta: só registrar (decisão 37).**
+4. **`.venv` de `credit-risk-dev`:** já existia; faltava instalar `requirements.txt` (agora instalado, com `lightgbm`). `optuna` entra na Etapa 5.
 
 ---
 
@@ -608,3 +754,95 @@ Uma entrada por decisão, na ordem do pipeline.
 - Alternativas: divisão no tempo (impossível sem datas de calendário).
 - Motivo: os dados só têm dias relativos ao pedido de cada cliente. Limitação registrada: não há teste "fora do tempo", então o desempenho medido pode ser otimista se o perfil dos clientes mudar com o tempo.
 - Fonte: Etapa 1, seção Períodos; scikit-learn `train_test_split` (parâmetro `stratify`).
+
+**23. Proporção 70/15/15, semente 42** (2026-12-09, decisão do usuário)
+- Decisão: divisão aleatória estratificada pelo alvo em 70% treino, 15% validação e 15% teste, com `random_state=42`.
+- Alternativas: 60/20/20 e 80/10/10. Com 70/15/15 há cerca de 3.700 inadimplentes em cada parte de validação/teste.
+- Motivo: validação e teste grandes o bastante para medir o desempenho sem tirar muito do treino. Limitação: a seleção da Etapa 2 (quase constante, |r|, nulos) foi feita na base inteira, antes da divisão; ela não usa o alvo, então o vazamento é desprezível.
+- Fonte: scikit-learn `train_test_split` (parâmetros `stratify` e `random_state`); `reports/etapa_03/divisao.csv`.
+
+**24. Só LightGBM: nada de escala, imputação ou corte** (2026-12-09, decisão do usuário)
+- Decisão: o único fit no treino é o das categóricas.
+- Alternativas: versão linear (mediana + indicador de nulo, corte p1/p99, padronização, one-hot).
+- Motivo: a árvore usa só a ordem dos valores. shortcut: se entrar regressão logística, criar a versão linear, tudo fitado no treino.
+- Fonte: documentação do LightGBM, "Features" e "Advanced Topics".
+
+**25. Categorias fixas pelo treino, sem agrupar as raras; nunca vistas viram `"outros"`** (2026-12-09, decisão do usuário)
+- Decisão: cada categórica fica com as categorias do treino mais `"outros"`, iguais nas 3 partes; nulo continua nulo.
+- Alternativas: juntar as categorias com menos de 1% do treino. Descartada: perderia 38 das 57 categorias de `tipo_organizacao` (13,3% das linhas) num só grupo e misturaria em `tipo_renda` "Desempregado"/"Licença maternidade" (alto risco) com "Empresário"/"Estudante".
+- Motivo: o LightGBM já protege contra categoria pequena (`min_data_per_group=100`).
+- Fonte: documentação do LightGBM, "Parameters" (`min_data_per_group`, `max_cat_threshold`, `cat_smooth`); `tests/test_split.py::test_categorias_fit_so_no_treino`.
+
+**26. Soma das flags de última aplicação descartada** (2026-12-09, decisão do usuário)
+- Decisão: aceitar o descarte e ficar só com o nº de pedidos.
+- Como foi calculada: `ultima_por_contrato` = 1 se `flag_ultima_aplicacao_por_contrato` = Y, somada por cliente; idem `flag_ultima_aplicacao_dia`. A flag não diz *se houve* pedido, mas *se aquele pedido foi o último* do contrato/dia.
+- Motivo: 99,5% dos pedidos têm flag 1, então a soma é praticamente o nº de pedidos (|r| = 0,998), que já carrega a informação (achado 2 da Etapa 2).
+- Alternativas: contar os pedidos com flag 0.
+- Fonte: `reports/etapa_02/features.csv`.
+
+**27. `sem_emprego` descartada** (2026-12-09, decisão do usuário)
+- Decisão: aceitar o descarte.
+- Como foi calculada: 1 se `dias_desde_emprego_atual` = 365243, antes de o sentinela virar nulo.
+- Motivo: os 55.374 são exatamente os sem `tem_telefone_trabalho`, mais 12 (|r| = 1,000); a informação fica por `tem_telefone_trabalho` (achado 1 da Etapa 2).
+- Alternativas: manter as duas.
+- Fonte: `reports/etapa_02/features.csv`.
+
+**28. Colunas não agregadas ficam para depois da 1ª modelagem** (2026-12-09, decisão do usuário)
+- Decisão: só entram se a modelagem pedir.
+- Alternativas: agregar tudo agora.
+- Motivo: começar com features de leitura clara de risco (decisão 19).
+- Fonte: `reports/etapa_02/colunas_origem.csv` (motivo "não agregada nesta etapa").
+
+**29. Validação para ajuste, teste uma vez** (2026-12-09, decisão do usuário)
+- Decisão: early stopping e hiperparâmetros só na validação; o teste é lido uma única vez, com o modelo final.
+- Alternativas: validação cruzada estratificada nos 70%.
+- Motivo: um teste lido várias vezes deixa de medir o desempenho real.
+- Fonte: scikit-learn User Guide, "Cross-validation" (conjunto de teste reservado para a avaliação final).
+
+**30. Etapa 4 = baseline + avaliação; tuning e teste na Etapa 5** (2026-12-09, decisão do usuário)
+- Decisão: a Etapa 4 treina o baseline, mede e fixa o espaço de busca; tuning, modelo final e o teste ficam na Etapa 5.
+- Alternativas: tuning já na Etapa 4.
+- Motivo: ver o diagnóstico do baseline antes de decidir o que ajustar.
+- Fonte: `plans/etapa_04_modelagem.md`.
+
+**31. Sem peso de classe; o corte é da política** (2026-12-09, decisão do usuário)
+- Decisão: LightGBM sem peso. O corte sai da política (faixas de PD e taxa de aprovação), escolhido na validação e só confirmado no teste.
+- Alternativas: `scale_pos_weight = neg/pos`. Testada só para registro: AUC 0,7780 (igual) e PD média 37,7% (inflada; a taxa real é 8,07%).
+- Motivo: as faixas de score precisam de uma PD perto da taxa real.
+- Fonte: `reports/etapa_04/metricas.csv`.
+
+**32. Hierarquia de métricas** (2026-12-09)
+- Decisão: AUC/Gini é o objetivo do tuning; KS, ordenação por decil e calibração (Brier, log loss, PD × taxa real) são critérios de aceite; PR-AUC complementa; gap treino − validação e `best_iteration` são diagnóstico. Sem acurácia, F1, precisão nem recall@0,5 (dependem de corte).
+- Alternativas: F1/recall num corte de 0,5.
+- Motivo: a política ordena clientes em faixas; o que importa é ordenar e ter PD calibrada.
+- Fonte: scikit-learn User Guide, "Model evaluation"; Siddiqi, *Credit Risk Scorecards*.
+
+**33. Baseline com os padrões do LightGBM e early stopping de 200 rodadas** (2026-12-09)
+- Decisão: só `objective`, `metric="auc"`, `learning_rate=0.05`, `n_estimators=10000`, semente e `n_jobs` fixos; o resto no padrão. A métrica vem de `metric` em `PARAMS_BASE`, sem `eval_metric` no `fit`: com os dois, o LightGBM acompanha logloss e AUC e o early stopping pararia quando qualquer um parasse de melhorar.
+- Alternativas: parâmetros já ajustados à mão.
+- Motivo: baseline honesto, para medir o ganho do tuning.
+- Fonte: documentação do LightGBM, "Parameters Tuning".
+
+**34. Espaço de busca e Optuna TPE para a Etapa 5** (2026-12-09, decisão do usuário)
+- Decisão: ver a tabela da seção "Espaço de busca"; `optuna` entra só na Etapa 5.
+- Alternativas: busca em grade ou aleatória.
+- Motivo: o TPE acha boas regiões com ~100 tentativas num espaço de 8 parâmetros.
+- Fonte: documentação do Optuna (TPESampler); LightGBM "Parameters Tuning".
+
+**35. Limitação: a validação faz early stopping e tuning** (2026-12-09, decisão do usuário; mantém a 29)
+- Decisão: o AUC de validação é otimista (erro-padrão ≈ 0,004 com 3.724 inadimplentes); o teste, lido uma vez, é o número honesto.
+- Alternativas: validação cruzada nos 70%.
+- Motivo: mais simples e já decidido na 29.
+- Fonte: `plans/etapa_04_modelagem.md`.
+
+**36. 10 features sem utilidade removidas no script de features** (2026-12-09, decisão do usuário)
+- Decisão: as 10 features com gain 0 ou SHAP médio < 0,0001 no baseline de 124 features saem em `pipeline_etapa_02.py` (lista e motivos em `config.REMOVIDAS_ETAPA_04`; ficam em `features.csv` como "descartar", com o motivo). A base passa a ter 114 features; Etapas 2, 3 e 4 foram reexecutadas.
+- Alternativas: só registrar, ou deixar o tuning ignorá-las.
+- Motivo: o AUC da validação não mudou (0,7787 → 0,7786) e o modelo fica mais simples. Remoção feita uma vez só: a seleção usa gain (treino) e SHAP (validação), e repetir o corte seguiria ruído. Limitação: a seleção olhou a validação, então ela fica um pouco mais otimista (já registrado na decisão 35).
+- Fonte: `reports/etapa_04/importancia.csv` (baseline de 124 features); `reports/etapa_04/metricas.csv` (114).
+
+**37. Risco dos homens subestimado: só registrar** (2026-12-09, decisão do usuário)
+- Decisão: registrar (PD média 9,2% × taxa real 10,1% em `M`) e não tratar.
+- Alternativas: ajustar faixas na política.
+- Motivo: `genero` não é feature do modelo.
+- Fonte: `reports/etapa_04/por_grupo.csv`.

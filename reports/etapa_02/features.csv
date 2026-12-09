@@ -1,6 +1,6 @@
 tabela,coluna,origem,como_calculada,tipo,principal,pct_nulos,pct_moda,mais_correlacionada,r_abs,criterios,decisao,motivo
 base_modelo,tipo_contrato,aplicacao_treino,coluna original,categorica,False,0.0,90.48,,,,manter,
-base_modelo,possui_carro,aplicacao_treino,coluna original,categorica,False,0.0,65.99,,,,manter,
+base_modelo,possui_carro,aplicacao_treino,coluna original,categorica,False,0.0,65.99,,,,descartar,"baseline da Etapa 4: |SHAP| médio < 0,0001 na validação"
 base_modelo,possui_imovel,aplicacao_treino,coluna original,categorica,False,0.0,69.37,,,,manter,
 base_modelo,qtd_filhos,aplicacao_treino,coluna original,numerica,False,0.0,70.04,qtd_membros_familia,0.879,,manter,
 base_modelo,renda_total,aplicacao_treino,coluna original,numerica,False,0.0,11.63,renda_por_pessoa,0.862,,manter,
@@ -16,15 +16,15 @@ base_modelo,dias_desde_emprego_atual,aplicacao_treino,coluna original,numerica,F
 base_modelo,dias_desde_registro_cliente,aplicacao_treino,coluna original,numerica,False,0.0,0.04,dias_desde_nascimento,0.332,,manter,
 base_modelo,dias_desde_publicacao_id,aplicacao_treino,coluna original,numerica,False,0.0,0.05,sem_emprego,0.274,,manter,
 base_modelo,idade_carro,aplicacao_treino,coluna original,numerica,False,65.99,65.99,valor_anuidade_ant_media,0.121,,manter,
-base_modelo,tem_telefone_trabalho,aplicacao_treino,coluna original,numerica,False,0.0,81.99,sem_emprego,1.0,,manter,
+base_modelo,tem_telefone_trabalho,aplicacao_treino,coluna original,numerica,False,0.0,81.99,sem_emprego,1.0,,descartar,baseline da Etapa 4: gain 0 (nunca usada em um corte)
 base_modelo,flag_telefone_trabalho,aplicacao_treino,coluna original,numerica,False,0.0,80.06,tem_telefone_residencial,0.293,,manter,
 base_modelo,tem_telefone_residencial,aplicacao_treino,coluna original,numerica,False,0.0,71.89,flag_telefone_trabalho,0.293,,manter,
 base_modelo,tem_email,aplicacao_treino,coluna original,numerica,False,0.0,94.33,dias_desde_nascimento,0.088,,manter,
 base_modelo,tipo_ocupacao,aplicacao_treino,coluna original,categorica,False,31.35,31.35,,,,manter,
 base_modelo,qtd_membros_familia,aplicacao_treino,coluna original,numerica,False,0.0,51.5,qtd_filhos,0.879,,manter,
 base_modelo,rating_regiao_cliente,aplicacao_treino,coluna original,numerica,False,0.0,73.81,populacao_relativa_regiao,0.533,,manter,
-base_modelo,regiao_registro_diferente_moradia,aplicacao_treino,coluna original,numerica,False,0.0,98.49,regiao_registro_diferente_trabalho,0.451,,manter,
-base_modelo,regiao_registro_diferente_trabalho,aplicacao_treino,coluna original,numerica,False,0.0,94.92,regiao_moradia_diferente_trabalho,0.861,,manter,
+base_modelo,regiao_registro_diferente_moradia,aplicacao_treino,coluna original,numerica,False,0.0,98.49,regiao_registro_diferente_trabalho,0.451,,descartar,"baseline da Etapa 4: |SHAP| médio < 0,0001 na validação"
+base_modelo,regiao_registro_diferente_trabalho,aplicacao_treino,coluna original,numerica,False,0.0,94.92,regiao_moradia_diferente_trabalho,0.861,,descartar,"baseline da Etapa 4: |SHAP| médio < 0,0001 na validação"
 base_modelo,regiao_moradia_diferente_trabalho,aplicacao_treino,coluna original,numerica,False,0.0,95.93,regiao_registro_diferente_trabalho,0.861,,manter,
 base_modelo,cidade_registro_diferente_moradia,aplicacao_treino,coluna original,numerica,False,0.0,92.18,cidade_registro_diferente_trabalho,0.44,,manter,
 base_modelo,cidade_registro_diferente_trabalho,aplicacao_treino,coluna original,numerica,False,0.0,76.95,cidade_moradia_diferente_trabalho,0.826,,manter,
@@ -47,20 +47,20 @@ base_modelo,media_apartamentos_habitaveis,aplicacao_treino,coluna original,numer
 base_modelo,media_area_habitavel,aplicacao_treino,coluna original,numerica,False,50.19,50.19,moda_area_total,0.925,,manter,
 base_modelo,media_apartamentos_nao_habitaveis,aplicacao_treino,coluna original,numerica,False,69.43,69.43,media_area_nao_habitavel,0.217,,manter,
 base_modelo,media_area_nao_habitavel,aplicacao_treino,coluna original,numerica,False,55.18,55.18,moda_area_total,0.367,,manter,
-base_modelo,moda_fundo_reparacao,aplicacao_treino,coluna original,categorica,False,68.39,68.39,,,,manter,
+base_modelo,moda_fundo_reparacao,aplicacao_treino,coluna original,categorica,False,68.39,68.39,,,,descartar,baseline da Etapa 4: gain 0 (nunca usada em um corte)
 base_modelo,moda_tipo_casa,aplicacao_treino,coluna original,categorica,False,50.18,50.18,,,,manter,
 base_modelo,moda_area_total,aplicacao_treino,coluna original,numerica,False,48.27,48.27,media_area_habitavel,0.925,,manter,
 base_modelo,moda_material_paredes,aplicacao_treino,coluna original,categorica,False,50.84,50.84,,,,manter,
-base_modelo,moda_estado_emergencia,aplicacao_treino,coluna original,categorica,False,47.4,51.84,,,,manter,
+base_modelo,moda_estado_emergencia,aplicacao_treino,coluna original,categorica,False,47.4,51.84,,,,descartar,"baseline da Etapa 4: |SHAP| médio < 0,0001 na validação"
 base_modelo,qtd_observados_circulo_social_30dias,aplicacao_treino,coluna original,numerica,False,0.33,53.3,qtd_atraso_circulo_social_30dias,0.329,,manter,
 base_modelo,qtd_atraso_circulo_social_30dias,aplicacao_treino,coluna original,numerica,False,0.33,88.23,qtd_atraso_circulo_social_60dias,0.861,,manter,
 base_modelo,qtd_atraso_circulo_social_60dias,aplicacao_treino,coluna original,numerica,False,0.33,91.29,qtd_atraso_circulo_social_30dias,0.861,,manter,
 base_modelo,dias_desde_ultima_mudanca_telefone,aplicacao_treino,coluna original,numerica,False,0.0,12.25,qtd_parcelas_vencidas_acumulada_car_max_ant_max,0.211,,manter,
 base_modelo,flag_documento_3,aplicacao_treino,coluna original,numerica,False,0.0,71.0,flag_documento_6,0.486,,manter,
-base_modelo,flag_documento_5,aplicacao_treino,coluna original,numerica,False,0.0,98.49,flag_documento_3,0.194,,manter,
+base_modelo,flag_documento_5,aplicacao_treino,coluna original,numerica,False,0.0,98.49,flag_documento_3,0.194,,descartar,"baseline da Etapa 4: |SHAP| médio < 0,0001 na validação"
 base_modelo,flag_documento_6,aplicacao_treino,coluna original,numerica,False,0.0,91.19,sem_emprego,0.598,,manter,
-base_modelo,flag_documento_8,aplicacao_treino,coluna original,numerica,False,0.0,91.86,flag_documento_3,0.466,,manter,
-base_modelo,qtd_solicitacoes_bureau_hora,aplicacao_treino,coluna original,numerica,False,13.5,85.97,qtd_solicitacoes_bureau_dia,0.23,,manter,
+base_modelo,flag_documento_8,aplicacao_treino,coluna original,numerica,False,0.0,91.86,flag_documento_3,0.466,,descartar,"baseline da Etapa 4: |SHAP| médio < 0,0001 na validação"
+base_modelo,qtd_solicitacoes_bureau_hora,aplicacao_treino,coluna original,numerica,False,13.5,85.97,qtd_solicitacoes_bureau_dia,0.23,,descartar,"baseline da Etapa 4: |SHAP| médio < 0,0001 na validação"
 base_modelo,qtd_solicitacoes_bureau_dia,aplicacao_treino,coluna original,numerica,False,13.5,86.01,qtd_solicitacoes_bureau_hora,0.23,,manter,
 base_modelo,qtd_solicitacoes_bureau_semana,aplicacao_treino,coluna original,numerica,False,13.5,83.72,qtd_solicitacoes_bureau_dia,0.217,,manter,
 base_modelo,qtd_solicitacoes_bureau_mes,aplicacao_treino,coluna original,numerica,False,13.5,72.27,id_bureau_bur_qtd,0.147,,manter,
@@ -76,7 +76,7 @@ base_modelo,id_bureau_bur_qtd,bureau_credito,nº de linhas `id_bureau` por clien
 base_modelo,ativo_bur_pct,bureau_credito,% de linhas com `ativo` por cliente (`ativo` = 1 se `status_credito` = Active),numerica,False,14.32,15.07,dias_desde_credito_bur_media,0.5,,manter,
 base_modelo,valor_credito_divida_bur_soma,bureau_credito,soma `valor_credito_divida` por cliente,numerica,False,14.32,25.06,valor_credito_total_bur_soma,0.571,,manter,
 base_modelo,valor_credito_total_bur_soma,bureau_credito,soma `valor_credito_total` por cliente,numerica,False,14.32,14.32,valor_credito_divida_bur_soma,0.571,,manter,
-base_modelo,dias_vencido_bur_max,bureau_credito,máximo `dias_vencido` por cliente,numerica,False,14.32,84.58,valor_credito_vencido_bur_soma,0.092,,manter,
+base_modelo,dias_vencido_bur_max,bureau_credito,máximo `dias_vencido` por cliente,numerica,False,14.32,84.58,valor_credito_vencido_bur_soma,0.092,,descartar,"baseline da Etapa 4: |SHAP| médio < 0,0001 na validação"
 base_modelo,valor_credito_vencido_bur_soma,bureau_credito,soma `valor_credito_vencido` por cliente,numerica,False,14.32,84.6,dias_vencido_bur_max,0.092,,manter,
 base_modelo,qtd_creditos_prorrogados_bur_max,bureau_credito,máximo `qtd_creditos_prorrogados` por cliente,numerica,False,14.32,82.92,cartao_bur_soma,0.165,,manter,
 base_modelo,dias_desde_credito_bur_max,bureau_credito,máximo `dias_desde_credito` por cliente,numerica,False,14.32,14.32,dias_desde_atualizacao_credito_bur_max,0.718,,manter,

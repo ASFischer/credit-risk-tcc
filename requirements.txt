@@ -3,3 +3,5 @@ pyarrow
 matplotlib
 jupyter
 pytest
+scikit-learn
+lightgbm

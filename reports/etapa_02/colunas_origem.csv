@@ -1,7 +1,7 @@
 tabela,coluna,decisao_etapa_01,destino,motivo
 aplicacao_treino,tipo_contrato,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,genero,manter,fora do modelo,atributo sensível: guardado só para a checagem de justiça
-aplicacao_treino,possui_carro,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,possui_carro,manter,saiu,"critério na base agregada: possui_carro (baseline da Etapa 4: |SHAP| médio < 0,0001 na validação)"
 aplicacao_treino,possui_imovel,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,qtd_filhos,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,renda_total,manter,feature direta,passou nos critérios na base agregada
@@ -20,7 +20,7 @@ aplicacao_treino,dias_desde_registro_cliente,manter,feature direta,passou nos cr
 aplicacao_treino,dias_desde_publicacao_id,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,idade_carro,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,tem_telefone_celular,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 100.00%
-aplicacao_treino,tem_telefone_trabalho,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,tem_telefone_trabalho,manter,saiu,critério na base agregada: tem_telefone_trabalho (baseline da Etapa 4: gain 0 (nunca usada em um corte))
 aplicacao_treino,flag_telefone_trabalho,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,flag_contato_celular,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.81%
 aplicacao_treino,tem_telefone_residencial,manter,feature direta,passou nos critérios na base agregada
@@ -31,8 +31,8 @@ aplicacao_treino,rating_regiao_cliente,manter,feature direta,passou nos critéri
 aplicacao_treino,rating_regiao_cliente_com_cidade,descartar,saiu,Etapa 1 (redundante): |r|=0.951 com rating_regiao_cliente
 aplicacao_treino,dia_semana_inicio_processo,manter,saiu,"descreve o processo, não o cliente (decisão do usuário)"
 aplicacao_treino,hora_inicio_processo_appr,manter,saiu,"descreve o processo, não o cliente (decisão do usuário)"
-aplicacao_treino,regiao_registro_diferente_moradia,manter,feature direta,passou nos critérios na base agregada
-aplicacao_treino,regiao_registro_diferente_trabalho,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,regiao_registro_diferente_moradia,manter,saiu,"critério na base agregada: regiao_registro_diferente_moradia (baseline da Etapa 4: |SHAP| médio < 0,0001 na validação)"
+aplicacao_treino,regiao_registro_diferente_trabalho,manter,saiu,"critério na base agregada: regiao_registro_diferente_trabalho (baseline da Etapa 4: |SHAP| médio < 0,0001 na validação)"
 aplicacao_treino,regiao_moradia_diferente_trabalho,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,cidade_registro_diferente_moradia,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,cidade_registro_diferente_trabalho,manter,feature direta,passou nos critérios na base agregada
@@ -83,11 +83,11 @@ aplicacao_treino,media_apartamentos_habitaveis_medi,descartar,saiu,Etapa 1 (redu
 aplicacao_treino,media_area_habitavel_medi,descartar,saiu,Etapa 1 (redundante): |r|=0.975 com moda_area_habitavel
 aplicacao_treino,media_apartamentos_nao_habitaveis_medi,descartar,saiu,Etapa 1 (redundante): |r|=0.979 com moda_apartamentos_nao_habitaveis
 aplicacao_treino,media_area_nao_habitavel_medi,descartar,saiu,Etapa 1 (redundante): |r|=0.976 com moda_area_nao_habitavel
-aplicacao_treino,moda_fundo_reparacao,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,moda_fundo_reparacao,manter,saiu,critério na base agregada: moda_fundo_reparacao (baseline da Etapa 4: gain 0 (nunca usada em um corte))
 aplicacao_treino,moda_tipo_casa,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,moda_area_total,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,moda_material_paredes,manter,feature direta,passou nos critérios na base agregada
-aplicacao_treino,moda_estado_emergencia,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,moda_estado_emergencia,manter,saiu,"critério na base agregada: moda_estado_emergencia (baseline da Etapa 4: |SHAP| médio < 0,0001 na validação)"
 aplicacao_treino,qtd_observados_circulo_social_30dias,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,qtd_atraso_circulo_social_30dias,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,qtd_observados_circulo_social_60dias,descartar,saiu,Etapa 1 (redundante): |r|=0.998 com qtd_observados_circulo_social_30dias
@@ -96,10 +96,10 @@ aplicacao_treino,dias_desde_ultima_mudanca_telefone,manter,feature direta,passou
 aplicacao_treino,flag_documento_2,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 100.00%
 aplicacao_treino,flag_documento_3,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,flag_documento_4,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.99%
-aplicacao_treino,flag_documento_5,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,flag_documento_5,manter,saiu,"critério na base agregada: flag_documento_5 (baseline da Etapa 4: |SHAP| médio < 0,0001 na validação)"
 aplicacao_treino,flag_documento_6,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,flag_documento_7,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.98%
-aplicacao_treino,flag_documento_8,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,flag_documento_8,manter,saiu,"critério na base agregada: flag_documento_8 (baseline da Etapa 4: |SHAP| médio < 0,0001 na validação)"
 aplicacao_treino,flag_documento_9,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.61%
 aplicacao_treino,flag_documento_10,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 100.00%
 aplicacao_treino,flag_documento_11,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.61%
@@ -113,7 +113,7 @@ aplicacao_treino,flag_documento_18,descartar,saiu,Etapa 1 (quase_constante): val
 aplicacao_treino,flag_documento_19,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.94%
 aplicacao_treino,flag_documento_20,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.95%
 aplicacao_treino,flag_documento_21,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.97%
-aplicacao_treino,qtd_solicitacoes_bureau_hora,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,qtd_solicitacoes_bureau_hora,manter,saiu,"critério na base agregada: qtd_solicitacoes_bureau_hora (baseline da Etapa 4: |SHAP| médio < 0,0001 na validação)"
 aplicacao_treino,qtd_solicitacoes_bureau_dia,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,qtd_solicitacoes_bureau_semana,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,qtd_solicitacoes_bureau_mes,manter,feature direta,passou nos critérios na base agregada
@@ -122,7 +122,7 @@ aplicacao_treino,qtd_solicitacoes_bureau_ano,manter,feature direta,passou nos cr
 bureau_credito,status_credito,manter,usada na agregação,vira: ativo_bur_pct
 bureau_credito,moeda_credito,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.92%
 bureau_credito,dias_desde_credito,manter,usada na agregação,"vira: dias_desde_credito_bur_max, dias_desde_credito_bur_media"
-bureau_credito,dias_vencido,discutir,usada na agregação,vira: dias_vencido_bur_max (voltou por decisão do usuário)
+bureau_credito,dias_vencido,discutir,saiu,"critério na base agregada: dias_vencido_bur_max (baseline da Etapa 4: |SHAP| médio < 0,0001 na validação)"
 bureau_credito,dias_ate_fim_credito,manter,usada na agregação,vira: dias_ate_fim_credito_bur_media
 bureau_credito,dias_ate_data_final_real,manter,saiu,não agregada nesta etapa
 bureau_credito,valor_maximo_credito_vencido,manter,saiu,não agregada nesta etapa
