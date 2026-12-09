@@ -1,7 +1,8 @@
-pandas
-pyarrow
-matplotlib
-jupyter
-pytest
-scikit-learn
-lightgbm
+pandas==3.1.2
+numpy==2.5.5
+pyarrow==26.0.1
+matplotlib==3.11.2
+jupyter==1.1.1
+pytest==9.2.0
+scikit-learn==1.9.1
+lightgbm==4.7.0
