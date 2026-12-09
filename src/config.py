@@ -1,32 +1,95 @@
-from pathlib import Path
+"""Configurações das Etapas 1 e 2: caminhos, tabelas, chaves e listas de colunas decididas à mão."""
+from pathlib import Path  # caminhos que funcionam no Windows e no Linux
 
-ROOT = Path(__file__).resolve().parents[1]
-RAW = ROOT / "data" / "raw"
-INTERIM = ROOT / "data" / "interim"
-PROCESSED = ROOT / "data" / "processed"
-MODELS = ROOT / "models"
-REPORTS = ROOT / "reports"
-FIGURES = REPORTS / "figures"
+RAIZ = Path(__file__).resolve().parents[1]  # pasta raiz do projeto
+RAW = RAIZ / "data" / "raw"  # CSVs originais (nunca alterados)
+INTERIM = RAIZ / "data" / "interim"  # Parquets filtrados gerados pela Etapa 1
+PROCESSED = RAIZ / "data" / "processed"  # base final por cliente gerada pela Etapa 2
+REPORTS = RAIZ / "reports" / "etapa_01"  # CSVs de saída da Etapa 1
+REPORTS_02 = RAIZ / "reports" / "etapa_02"  # CSVs de saída da Etapa 2
 
-SEED = 42
-N_FOLDS = 5
-TARGET = "tem_atraso"
-ID = "id_cliente"
+SENTINELA = 365243  # código usado no Home Credit para "data não existe" (≈ 1000 anos)
+ALVO = "tem_atraso"  # 1 = inadimplente, 0 = adimplente
+IDS = ["id_cliente", "id_bureau", "id_aplicacao_anterior"]  # identificadores: não são features
 
-# tabela -> arquivo CSV em data/raw (o nome da tabela vira o nome do parquet)
-TABLES = {
-    "aplicacao": "dados_aplicacao_treino.csv",
-    "bureau": "dados_bureau_credito.csv",
-    "bureau_mensal": "dados_saldo_bureau_mensal.csv",
-    "anteriores": "dados_aplicacoes_anteriores.csv",
-    "pos_cash": "dados_saldo_pos_cash_mensal.csv",
-    "parcelas": "dados_pagamentos_parcelas.csv",
-    "cartao": "dados_saldo_cartao_credito_mensal.csv",
+# nome curto -> (arquivo CSV, chave declarada no JOINS_E_METADADOS.md); a ordem é a do filtro em cadeia
+TABELAS = {
+    "aplicacao_treino": ("dados_aplicacao_treino.csv", ["id_cliente"]),
+    "bureau_credito": ("dados_bureau_credito.csv", ["id_bureau"]),
+    "aplicacoes_anteriores": ("dados_aplicacoes_anteriores.csv", ["id_aplicacao_anterior"]),
+    "saldo_bureau_mensal": ("dados_saldo_bureau_mensal.csv", ["id_bureau", "mes_relativo"]),
+    "pagamentos": ("dados_pagamentos_parcelas.csv", ["id_aplicacao_anterior", "numero_parcela"]),
+    "pos": ("dados_saldo_pos_cash_mensal.csv", ["id_aplicacao_anterior", "mes_relativo"]),
+    "cartao": ("dados_saldo_cartao_credito_mensal.csv", ["id_aplicacao_anterior", "mes_relativo"]),
 }
 
-# Política (etapa 6): score = OFFSET + FACTOR * ln(odds bom:mau)
-SCORE_ANCHOR = 600  # pontos
-SCORE_ODDS = 50  # odds 50:1 na âncora
-SCORE_PDO = 40
-LGD = 0.45  # Basileia IRB foundation, sem garantia (decisão do usuário, etapa 5)
-GANHO_BOM = 0.10  # ganho por bom pagador, fração do valor_emprestimo (EAD)
+# (tabela pai, tabela filha, chave de ligação), na ordem do JOINS_E_METADADOS.md
+LIGACOES = [
+    ("aplicacao_treino", "bureau_credito", "id_cliente"),
+    ("bureau_credito", "saldo_bureau_mensal", "id_bureau"),
+    ("aplicacao_treino", "aplicacoes_anteriores", "id_cliente"),
+    ("aplicacoes_anteriores", "pos", "id_aplicacao_anterior"),
+    ("aplicacoes_anteriores", "pagamentos", "id_aplicacao_anterior"),
+    ("aplicacoes_anteriores", "cartao", "id_aplicacao_anterior"),
+]
+
+# "Colunas Principais"/"Coluna Crítica" do JOINS_E_METADADOS.md; nunca saem automaticamente.
+# O md chama de status_contrato_pos e status_contrato_cartao, mas nos CSVs as duas se chamam status_contrato.
+COLUNAS_PRINCIPAIS = {
+    "bureau_credito": ["status_credito", "tipo_credito", "valor_credito_total", "dias_vencido"],
+    "saldo_bureau_mensal": ["status_balance"],
+    "aplicacoes_anteriores": ["status_contrato", "valor_aplicacao", "tipo_canal", "taxa_juros_primaria"],
+    "pos": ["status_contrato", "qtd_parcelas", "dias_atraso_principal"],
+    "pagamentos": ["valor_parcela_esperado", "valor_pagamento_real", "dias_entrada_pagamento"],
+    "cartao": ["valor_saldo", "limite_credito_atual", "dias_atraso_principal", "status_contrato"],
+}
+
+# Datas de eventos que JÁ ACONTECERAM (observados): valor > 0 = depois do dia 0 = vazamento.
+# Correspondência feita à mão com dados_descricao_colunas.csv (nome original em inglês ao lado).
+EVENTOS_OBSERVADOS = [
+    "dias_ate_primeiro_saque",  # DAYS_FIRST_DRAWING: quando houve o 1º desembolso (anteriores)
+    "dias_ate_ultima_parcela_vencida",  # DAYS_LAST_DUE: quando foi a última parcela (anteriores)
+    "dias_entrada_pagamento",  # DAYS_ENTRY_PAYMENT: quando a parcela foi paga de fato (pagamentos)
+    "dias_ate_data_final_real",  # DAYS_ENDDATE_FACT: quando o crédito terminou de fato (bureau)
+    "dias_desde_atualizacao_credito",  # DAYS_CREDIT_UPDATE: quando chegou a última informação (bureau)
+    # acrescentadas na implementação: também são eventos observados pela descrição do dicionário
+    "dias_ate_decisao",  # DAYS_DECISION: quando o pedido anterior foi decidido (anteriores)
+    "dias_desde_credito",  # DAYS_CREDIT: quando o cliente pediu o crédito no bureau (bureau)
+    "mes_relativo",  # MONTHS_BALANCE: mês do retrato mensal (bureau mensal, pos, cartão)
+    "dias_desde_nascimento",  # DAYS_BIRTH: idade em dias (treino)
+    "dias_desde_emprego_atual",  # DAYS_EMPLOYED: início do emprego atual (treino)
+    "dias_desde_registro_cliente",  # DAYS_REGISTRATION: mudança de cadastro (treino)
+    "dias_desde_publicacao_id",  # DAYS_ID_PUBLISH: troca do documento (treino)
+    "dias_desde_ultima_mudanca_telefone",  # DAYS_LAST_PHONE_CHANGE: troca de telefone (treino)
+]
+# Datas PREVISTAS em contrato (conhecidas no dia 0, podem ser > 0): dias_ate_primeira_parcela_vencida
+# (DAYS_FIRST_DUE), dias_ultima_parcela_vencida_v1 (DAYS_LAST_DUE_1ST_VERSION), dias_ate_termino
+# (DAYS_TERMINATION), dias_ate_fim_credito (DAYS_CREDIT_ENDDATE), dias_parcela (DAYS_INSTALMENT).
+
+# Colunas "dias_*" que são contagem de dias de atraso, não data: ficam fora do periodos.csv
+# e continuam no critério de redundância (as datas saem dele, decisão do usuário em 2026-12-09)
+DIAS_CONTAGEM = ["dias_vencido", "dias_atraso_principal", "dias_atraso_definido"]
+
+# ---- Etapa 2: respostas do usuário às perguntas da Etapa 1 (2026-12-09) ----
+# Saíram ou ficaram em "discutir" na Etapa 1 e voltam para serem agregadas por cliente
+VOLTAM = [
+    "dias_vencido",  # discutir (principal): sinal de atraso atual em outra instituição
+    "dias_entrada_pagamento",  # discutir (principal): base do atraso de cada parcela
+    "valor_credito_vencido",  # quase constante por linha; reavaliado depois de agregar
+    "qtd_creditos_prorrogados",  # quase constante por linha; reavaliado depois de agregar
+    "flag_ultima_aplicacao_por_contrato",  # quase constante por linha; reavaliado depois de agregar
+    "flag_ultima_aplicacao_dia",  # quase constante por linha; reavaliado depois de agregar
+    "dias_desde_atualizacao_credito",  # volta depois de remover as 17 linhas com valor > 0
+]
+
+# Saem por decisão do usuário (coluna -> motivo); valem para todas as tabelas
+SAEM = {
+    "taxa_juros_primaria": "99,66% nulos (decisão do usuário)",
+    "taxa_juros_privilegiada": "99,66% nulos (decisão do usuário)",
+    "dia_semana_inicio_processo": "descreve o processo, não o cliente (decisão do usuário)",
+    "hora_inicio_processo_appr": "descreve o processo, não o cliente (decisão do usuário)",
+}
+
+# Atributos sensíveis: genero e estado_civil ficam fora das features; qtd_filhos é feature e também entra na checagem
+COLUNAS_JUSTICA = ["genero", "estado_civil", "qtd_filhos"]
+FORA_DO_MODELO = ["genero", "estado_civil"]  # guardadas na base só para a checagem de justiça

@@ -1,0 +1,7 @@
+pai,filho,chave,pct_pais_com_filho,filhos_por_pai_media,filhos_por_pai_mediana,filhos_por_pai_max,orfaos
+aplicacao_treino,bureau_credito,id_cliente,85.69,5.56,4.0,116,0
+bureau_credito,saldo_bureau_mensal,id_bureau,35.73,28.08,22.0,97,0
+aplicacao_treino,aplicacoes_anteriores,id_cliente,94.65,4.86,4.0,73,0
+aplicacoes_anteriores,pos,id_aplicacao_anterior,54.44,10.72,10.0,96,0
+aplicacoes_anteriores,pagamentos,id_aplicacao_anterior,58.05,12.88,10.0,293,0
+aplicacoes_anteriores,cartao,id_aplicacao_anterior,5.54,30.08,18.0,96,0

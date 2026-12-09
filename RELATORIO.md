@@ -1,0 +1,610 @@
+# Relatório do projeto: risco de crédito (TCC)
+
+## Objetivo do projeto
+Prever a inadimplência de cada cliente com o que se sabe **no dia do início do empréstimo** (dia 0), **sem usar nada do empréstimo atual como feature** (atrasos de contratos anteriores podem), e transformar a probabilidade de calote em uma **política de score** (faixas por cliente).
+
+---
+
+## Etapa 1: Entendimento dos dados e validação das colunas originais
+
+### Objetivo da etapa
+Entender os 7 arquivos (tamanho, chaves, períodos), sem criar features nem unir tabelas, e decidir quais **colunas originais** continuam para o modelo (**manter / descartar / discutir**), com o motivo de cada decisão.
+
+### Como rodar
+```
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python -m pytest tests/
+.venv\Scripts\python -m src.pipeline_etapa_01
+.venv\Scripts\jupyter nbconvert --to notebook --execute --inplace notebooks/01_entendimento_dados.ipynb
+```
+O pipeline leva poucos minutos: converte os CSVs em Parquet filtrado (`data/interim/`) e grava 6 CSVs em `reports/etapa_01/`.
+
+### O que é cada arquivo
+| Arquivo | Papel |
+|---|---|
+| `src/config.py` | caminhos, tabelas, chaves, colunas principais e a lista de eventos observados (feita à mão) |
+| `src/dados.py` | `converter_tudo()`: CSV → Parquet filtrado em cadeia; `ler_tabela()`: lê um Parquet |
+| `src/eda.py` | `resumo`, `unicidade`, `cobertura`, `periodos`, `validar_colunas` |
+| `src/pipeline_etapa_01.py` | roda tudo, uma tabela por vez |
+| `tests/test_eda.py` | 1 teste por função, com DataFrames inventados de 3 linhas |
+| `notebooks/01_entendimento_dados.ipynb` | gráficos e conferências visuais |
+| `reports/etapa_01/filtro.csv` | linhas por tabela antes/depois do filtro |
+| `reports/etapa_01/resumo.csv` | linhas, colunas, % de nulos, ids únicos |
+| `reports/etapa_01/unicidade.csv` | a chave declarada é única? duplicatas |
+| `reports/etapa_01/chaves.csv` | cobertura de cada ligação entre tabelas |
+| `reports/etapa_01/periodos.csv` | min/mediana/max das colunas de tempo, sentinela, valores > 0 |
+| `reports/etapa_01/colunas.csv` | **uma linha por coluna**: medidas, critérios e decisão |
+
+### Os dados depois do filtro
+| Tabela | Linhas no CSV | Removidas (sem ligação com o treino) | Linhas no Parquet | Colunas |
+|---|---:|---:|---:|---:|
+| aplicacao_treino | 307.511 | 0 | 307.511 | 122 |
+| bureau_credito | 1.716.428 | 251.103 | 1.465.325 | 17 |
+| aplicacoes_anteriores | 1.670.214 | 256.513 | 1.413.701 | 37 |
+| saldo_bureau_mensal | 27.299.925 | 12.598.313 | 14.701.612 | 3 |
+| pagamentos | 13.605.401 | 3.033.180 | 10.572.221 | 8 |
+| pos | 10.001.358 | 1.749.604 | 8.251.754 | 8 |
+| cartao | 3.840.312 | 1.485.319 | 2.354.993 | 23 |
+
+Em `pagamentos`, `pos` e `cartao`, **nenhuma** linha tem `id_cliente` diferente do dono do contrato em `aplicacoes_anteriores`.
+
+### Mapa de chaves (já filtrado)
+| Ligação | % de pais com filho | Filhos por pai (média / mediana / máx.) | Órfãos |
+|---|---:|---:|---:|
+| treino → bureau_credito (`id_cliente`) | 85,7% | 5,6 / 4 / 116 | 0 |
+| bureau_credito → saldo_bureau_mensal (`id_bureau`) | 35,7% | 28,1 / 22 / 97 | 0 |
+| treino → aplicacoes_anteriores (`id_cliente`) | 94,7% | 4,9 / 4 / 73 | 0 |
+| aplicacoes_anteriores → pos (`id_aplicacao_anterior`) | 54,4% | 10,7 / 10 / 96 | 0 |
+| aplicacoes_anteriores → pagamentos | 58,1% | 12,9 / 10 / 293 | 0 |
+| aplicacoes_anteriores → cartao | 5,5% | 30,1 / 18 / 96 | 0 |
+
+Unicidade: todas as chaves declaradas são únicas, **menos a de `pagamentos`** (`id_aplicacao_anterior + numero_parcela`): 614.163 linhas repetem a chave, e mesmo incluindo `numero_versao_parcela` sobram 540.680. Uma parcela pode ter vários pagamentos parciais, então **1 linha = 1 pagamento**, não 1 parcela. Nenhuma tabela tem linhas 100% duplicadas.
+
+### Períodos
+Não existem datas de calendário, só dias/meses relativos ao pedido atual (dia 0, valores negativos = passado).
+- O histórico vai até **~8 anos antes** (`dias_desde_credito` e `dias_ate_decisao` começam em -2.922 dias; as tabelas mensais, em -96 meses). O bureau traz datas de encerramento até -42 mil dias (provavelmente erro de cadastro).
+- Nada observado passa do dia 0: `dias_ate_decisao` ≤ -1, `dias_entrada_pagamento` ≤ -1, `mes_relativo` ≤ 0 (bureau) e ≤ -1 (pos, cartão). **Exceção:** `dias_desde_atualizacao_credito` tem **17 valores > 0** (todos de créditos `Active`).
+- Datas previstas positivas são esperadas (contrato ativo no dia 0): `dias_ate_fim_credito` (513.371 > 0) e `dias_ultima_parcela_vencida_v1` (194.538 > 0).
+- Sentinela **365243** ("data não existe"): `dias_ate_primeiro_saque` 799.094, `dias_ate_termino` 194.000, `dias_ate_ultima_parcela_vencida` 180.792, `dias_ultima_parcela_vencida_v1` 79.099, `dias_ate_primeira_parcela_vencida` 33.962, `dias_desde_emprego_atual` 55.374 (55.352 aposentados + 22 desempregados).
+- **Sem datas de calendário não dá para validar "fora do tempo"** (treinar no passado e testar no futuro). A divisão treino/validação/teste vai ser aleatória e estratificada pelo alvo.
+
+### Alvo
+`tem_atraso`: 24.825 inadimplentes em 307.511 = **8,07%**. Base desbalanceada (1 inadimplente para ~11 adimplentes).
+
+### Validação das colunas
+Critérios: **vazamento** (evento observado com valor > 0), **quase constante** (valor mais frequente ≥ 99%, com nulo contando como valor) e **redundante** (|r| de Pearson > 0,95 com outra numérica da mesma tabela; sai a de mais nulos, e no empate a segunda do CSV) descartam. **Muitos nulos** (> 90%) vai para discutir e prevalece sobre quase constante. Coluna principal nunca sai automaticamente: cai em discutir. **Datas** (`dias_*`, menos as contagens de atraso `dias_vencido`, `dias_atraso_*`) ficam fora do critério de redundância (decisão 8b, 2026-12-09).
+
+> **Nota (2026-12-09):** a Etapa 1 foi rodada de novo depois da decisão 8b. Mudaram 5 colunas, que passaram a "manter": `dias_ate_primeiro_saque`, `dias_ate_primeira_parcela_vencida`, `dias_ate_ultima_parcela_vencida` e `dias_ate_termino` (anteriores) e `dias_entrada_pagamento` (pagamentos). A contagem e a lista abaixo já são da rodada nova. Na primeira rodada eram 135 / 66 / 4.
+
+Conferência de vazamento na tabela de treino, coluna por coluna: nenhuma coluna descreve o que aconteceu **depois** do pedido. `valor_emprestimo`, `valor_anuidade`, `preco_bens`, `tipo_contrato` e `tipo_acompanhante` são as condições **pedidas** no dia 0 (o retrato do pedido) e não o comportamento do empréstimo, por isso continuam.
+
+| Tabela | Colunas avaliadas | Manter | Descartar | Discutir |
+|---|---:|---:|---:|---:|
+| aplicacao_treino | 120 | 71 | 49 | 0 |
+| bureau_credito | 15 | 10 | 4 | 1 |
+| aplicacoes_anteriores | 35 | 29 | 4 | 2 |
+| saldo_bureau_mensal | 2 | 2 | 0 | 0 |
+| pagamentos | 6 | 6 | 0 | 0 |
+| pos | 6 | 6 | 0 | 0 |
+| cartao | 21 | 16 | 5 | 0 |
+| **Total** | **205** | **140** | **62** | **3** |
+
+Todas as colunas descartadas ou em discussão (a lista completa, com as mantidas, está em `reports/etapa_01/colunas.csv`):
+
+| Tabela | Coluna | Critério | Valor medido | Decisão |
+|---|---|---|---|---|
+| aplicacao_treino | `preco_bens` | redundante | |r|=0.987 com valor_emprestimo | descartar |
+| aplicacao_treino | `tem_telefone_celular` | quase constante | valor mais frequente em 100.00% | descartar |
+| aplicacao_treino | `flag_contato_celular` | quase constante | valor mais frequente em 99.81% | descartar |
+| aplicacao_treino | `rating_regiao_cliente_com_cidade` | redundante | |r|=0.951 com rating_regiao_cliente | descartar |
+| aplicacao_treino | `moda_apartamentos` | redundante | |r|=0.973 com media_apartamentos_regiao | descartar |
+| aplicacao_treino | `moda_area_porao` | redundante | |r|=0.973 com media_area_porao | descartar |
+| aplicacao_treino | `moda_anos_exploracao_inicio` | redundante | |r|=0.972 com media_anos_exploracao_inicio | descartar |
+| aplicacao_treino | `moda_anos_construcao` | redundante | |r|=0.989 com media_anos_construcao | descartar |
+| aplicacao_treino | `moda_area_comum` | redundante | |r|=0.977 com media_area_comum | descartar |
+| aplicacao_treino | `moda_elevadores` | redundante | |r|=0.979 com media_elevadores | descartar |
+| aplicacao_treino | `moda_entradas` | redundante | |r|=0.978 com media_entradas | descartar |
+| aplicacao_treino | `moda_andares_maximo` | redundante | |r|=0.986 com media_andares_maximo | descartar |
+| aplicacao_treino | `moda_andares_minimo` | redundante | |r|=0.986 com media_andares_minimo | descartar |
+| aplicacao_treino | `moda_area_terreno` | redundante | |r|=0.974 com media_area_terreno | descartar |
+| aplicacao_treino | `moda_apartamentos_habitaveis` | redundante | |r|=0.970 com media_apartamentos_habitaveis | descartar |
+| aplicacao_treino | `moda_area_habitavel` | redundante | |r|=0.972 com media_area_habitavel | descartar |
+| aplicacao_treino | `moda_apartamentos_nao_habitaveis` | redundante | |r|=0.969 com media_apartamentos_nao_habitaveis | descartar |
+| aplicacao_treino | `moda_area_nao_habitavel` | redundante | |r|=0.966 com media_area_nao_habitavel | descartar |
+| aplicacao_treino | `media_apartamentos_medi` | redundante | |r|=0.977 com moda_apartamentos | descartar |
+| aplicacao_treino | `media_area_porao_medi` | redundante | |r|=0.978 com moda_area_porao | descartar |
+| aplicacao_treino | `media_anos_exploracao_inicio_medi` | redundante | |r|=0.964 com moda_anos_exploracao_inicio | descartar |
+| aplicacao_treino | `media_anos_construcao_medi` | redundante | |r|=0.989 com moda_anos_construcao | descartar |
+| aplicacao_treino | `media_area_comum_medi` | redundante | |r|=0.980 com moda_area_comum | descartar |
+| aplicacao_treino | `media_elevadores_medi` | redundante | |r|=0.983 com moda_elevadores | descartar |
+| aplicacao_treino | `media_entradas_medi` | redundante | |r|=0.981 com moda_entradas | descartar |
+| aplicacao_treino | `media_andares_maximo_medi` | redundante | |r|=0.988 com moda_andares_maximo | descartar |
+| aplicacao_treino | `media_andares_minimo_medi` | redundante | |r|=0.988 com moda_andares_minimo | descartar |
+| aplicacao_treino | `media_area_terreno_medi` | redundante | |r|=0.981 com moda_area_terreno | descartar |
+| aplicacao_treino | `media_apartamentos_habitaveis_medi` | redundante | |r|=0.976 com moda_apartamentos_habitaveis | descartar |
+| aplicacao_treino | `media_area_habitavel_medi` | redundante | |r|=0.975 com moda_area_habitavel | descartar |
+| aplicacao_treino | `media_apartamentos_nao_habitaveis_medi` | redundante | |r|=0.979 com moda_apartamentos_nao_habitaveis | descartar |
+| aplicacao_treino | `media_area_nao_habitavel_medi` | redundante | |r|=0.976 com moda_area_nao_habitavel | descartar |
+| aplicacao_treino | `qtd_observados_circulo_social_60dias` | redundante | |r|=0.998 com qtd_observados_circulo_social_30dias | descartar |
+| aplicacao_treino | `flag_documento_2` | quase constante | valor mais frequente em 100.00% | descartar |
+| aplicacao_treino | `flag_documento_4` | quase constante | valor mais frequente em 99.99% | descartar |
+| aplicacao_treino | `flag_documento_7` | quase constante | valor mais frequente em 99.98% | descartar |
+| aplicacao_treino | `flag_documento_9` | quase constante | valor mais frequente em 99.61% | descartar |
+| aplicacao_treino | `flag_documento_10` | quase constante | valor mais frequente em 100.00% | descartar |
+| aplicacao_treino | `flag_documento_11` | quase constante | valor mais frequente em 99.61% | descartar |
+| aplicacao_treino | `flag_documento_12` | quase constante | valor mais frequente em 100.00% | descartar |
+| aplicacao_treino | `flag_documento_13` | quase constante | valor mais frequente em 99.65% | descartar |
+| aplicacao_treino | `flag_documento_14` | quase constante | valor mais frequente em 99.71% | descartar |
+| aplicacao_treino | `flag_documento_15` | quase constante | valor mais frequente em 99.88% | descartar |
+| aplicacao_treino | `flag_documento_16` | quase constante | valor mais frequente em 99.01% | descartar |
+| aplicacao_treino | `flag_documento_17` | quase constante | valor mais frequente em 99.97% | descartar |
+| aplicacao_treino | `flag_documento_18` | quase constante | valor mais frequente em 99.19% | descartar |
+| aplicacao_treino | `flag_documento_19` | quase constante | valor mais frequente em 99.94% | descartar |
+| aplicacao_treino | `flag_documento_20` | quase constante | valor mais frequente em 99.95% | descartar |
+| aplicacao_treino | `flag_documento_21` | quase constante | valor mais frequente em 99.97% | descartar |
+| bureau_credito | `moeda_credito` | quase constante | valor mais frequente em 99.92% | descartar |
+| bureau_credito | `dias_vencido` | quase constante | valor mais frequente em 99.75% | discutir (principal) |
+| bureau_credito | `qtd_creditos_prorrogados` | quase constante | valor mais frequente em 99.40% | descartar |
+| bureau_credito | `valor_credito_vencido` | quase constante | valor mais frequente em 99.75% | descartar |
+| bureau_credito | `dias_desde_atualizacao_credito` | vazamento | 17 valores > 0 (evento depois do dia 0) | descartar |
+| aplicacoes_anteriores | `valor_emprestimo` | redundante | |r|=0.976 com valor_aplicacao | descartar |
+| aplicacoes_anteriores | `preco_bens` | redundante | |r|=0.993 com valor_emprestimo | descartar |
+| aplicacoes_anteriores | `flag_ultima_aplicacao_por_contrato` | quase constante | valor mais frequente em 99.48% | descartar |
+| aplicacoes_anteriores | `flag_ultima_aplicacao_dia` | quase constante | valor mais frequente em 99.64% | descartar |
+| aplicacoes_anteriores | `taxa_juros_primaria` | muitos nulos | 99.7% nulos | discutir (principal) |
+| aplicacoes_anteriores | `taxa_juros_privilegiada` | muitos nulos | 99.7% nulos | discutir |
+| cartao | `valor_pagamento_mes` | redundante | |r|=0.995 com valor_pagamento_total_mes | descartar |
+| cartao | `valor_principal_recebivel` | redundante | |r|=1.000 com valor_saldo | descartar |
+| cartao | `valor_recebivel` | redundante | |r|=1.000 com valor_principal_recebivel | descartar |
+| cartao | `valor_total_recebivel` | redundante | |r|=1.000 com valor_recebivel | descartar |
+| cartao | `qtd_saques_pos_mes` | redundante | |r|=0.953 com qtd_saques_mes | descartar |
+
+### Achados
+1. **O critério de redundância derruba datas que vão ser úteis.** Duas datas relativas ao dia 0 se correlacionam quase 1 porque as duas medem "há quanto tempo foi o contrato" (r = 0,999 entre 1ª parcela e decisão). A informação está na **diferença**: a duração do contrato (término − 1ª parcela) tem r = −0,20 com a decisão, e o atraso de pagamento (entrada − vencimento) tem r = −0,02 com o vencimento. Pela regra, saem 4 datas de `aplicacoes_anteriores`; `dias_entrada_pagamento` só fica porque é principal. Sem essas colunas não dá para calcular, na Etapa 2, a duração dos contratos anteriores nem o atraso de cada pagamento, que é o histórico de atrasos que o objetivo do projeto quer usar.
+2. **"Quase constante" foi medido por linha, mas o modelo vai olhar o cliente.** No bureau, `dias_vencido` é 0 em 99,75% das linhas, mas 1,10% dos clientes do treino têm algum crédito vencido em outra instituição. `qtd_creditos_prorrogados` atinge 2,77% dos clientes, e `valor_credito_vencido` 1,08%. Em crédito, esse evento raro costuma ser justamente o sinal de risco.
+3. **O vazamento em `dias_desde_atualizacao_credito` vem de 17 linhas em 1,46 milhão.** Pela regra (qualquer valor > 0), sai a coluna inteira. Só que o problema está nas 17 linhas: são créditos ativos atualizados **depois** do dia 0, e as outras colunas delas (dívida, status) podem refletir esse momento posterior.
+4. `taxa_juros_primaria` e `taxa_juros_privilegiada` estão preenchidas em só 0,34% dos pedidos anteriores (4.791, todos aprovados).
+5. `pagamentos` tem granularidade de **pagamento** (ver Unicidade): na Etapa 2 é preciso somar os pagamentos de cada parcela antes de medir atraso ou valor pago.
+6. 55.374 clientes (18%) têm `dias_desde_emprego_atual` = 365243: são aposentados, ou seja, o sentinela carrega informação (vira "não trabalha" e não um número de dias).
+7. **Atributos sensíveis.** `genero` (e, em menor grau, `estado_civil` e `qtd_filhos`) passou nos critérios técnicos. Num modelo de crédito real, usar gênero para decidir concessão é discriminatório e vetado em várias regulações (a LGPD tem o princípio da não discriminação, art. 6º, IX). O mais comum é deixar fora do modelo e usar só para checar se o score é justo entre grupos.
+8. `dia_semana_inicio_processo` e `hora_inicio_processo_appr` são conhecidas no dia 0, mas descrevem o processo e não o cliente. Podem captar hábitos operacionais da época da coleta que não se repetem em produção.
+
+### Perguntas para o usuário (antes da Etapa 2): respondidas em 2026-12-09
+O usuário aceitou as 8 recomendações. Também decidiu: `estado_civil` fica fora do modelo junto com `genero` (`qtd_filhos` fica), e `dia_semana_inicio_processo` e `hora_inicio_processo_appr` saem. Cada resposta virou uma entrada no Registro de decisões (8b e 9 a 22).
+
+1. **Datas e redundância:** tirar as colunas de data (`dias_*`) do critério de redundância, para que elas fiquem e virem durações/atrasos na Etapa 2? (Recomendo: sim. Voltam `dias_ate_primeiro_saque`, `dias_ate_primeira_parcela_vencida`, `dias_ate_ultima_parcela_vencida` e `dias_ate_termino`.)
+2. **`dias_desde_atualizacao_credito`:** descartar a coluna (regra atual) ou remover as 17 linhas do bureau com valor > 0 e manter a coluna? (Recomendo: remover as 17 linhas, junto com o saldo mensal delas.)
+3. **Colunas em discutir:** `dias_vencido` (bureau): recomendo **manter** (sinal de atraso atual, 1,1% dos clientes). `dias_entrada_pagamento`: recomendo **manter** (é a base do atraso de pagamento). `taxa_juros_primaria` e `taxa_juros_privilegiada`: recomendo **descartar** (99,66% nulos).
+4. **Quase constante no histórico:** reavaliar `valor_credito_vencido`, `qtd_creditos_prorrogados` e as flags de última aplicação **depois de agregar por cliente** (Etapa 2), em vez de descartá-las agora? (Recomendo: sim.)
+5. **`genero`:** deixar fora do modelo e usar só na checagem de justiça do score? (Recomendo: sim.)
+6. **Validação sem datas:** aceitar a divisão aleatória estratificada, registrando a limitação de não haver teste fora do tempo?
+7. **Sentinela 365243:** na Etapa 2, trocar por nulo e criar um indicador quando o sentinela significa algo (ex.: aposentado)?
+8. **Clientes sem histórico** (14,3% sem bureau, 5,3% sem pedidos anteriores): vão ficar com as features de histórico nulas (o LightGBM aceita nulo). Concorda?
+
+---
+
+## Etapa 2: Tratamento dos dados e engenharia de features
+
+### Objetivo da etapa
+Limpar as 7 tabelas, transformar o histórico (bureau e pedidos anteriores) em **uma linha por cliente** e escolher as features pelos **mesmos critérios da Etapa 1**, agora aplicados na base agregada e **sem olhar o alvo**. A divisão treino/validação/teste fica para a próxima etapa.
+
+Resultado: `data/processed/base_modelo.parquet`, com **307.511 clientes** (1 linha cada, `id_cliente` único) e **128 colunas**: `id_cliente`, `tem_atraso`, `genero` e `estado_civil` (as duas últimas só para a checagem de justiça) e **124 features**.
+
+### Como rodar
+```
+.venv\Scripts\python -m pytest tests/
+.venv\Scripts\python -m src.pipeline_etapa_01
+.venv\Scripts\python -m src.pipeline_etapa_02
+.venv\Scripts\jupyter nbconvert --to notebook --execute --inplace notebooks/02_tratamento_features.ipynb
+```
+A Etapa 1 precisa rodar antes, porque a Etapa 2 lê `reports/etapa_01/colunas.csv` e os Parquets de `data/interim/`. A Etapa 2 leva poucos minutos e lê uma tabela por vez.
+
+### O que é cada arquivo
+| Arquivo | Papel |
+|---|---|
+| `src/config.py` | ganhou `PROCESSED`, `REPORTS_02` e as listas decididas pelo usuário: `VOLTAM`, `SAEM`, `COLUNAS_JUSTICA`, `FORA_DO_MODELO` |
+| `src/eda.py` | `validar_colunas` agora deixa as datas fora do critério de redundância (decisão 8b) |
+| `src/tratamento.py` | `colunas_mantidas` (o que segue da Etapa 1), `limpar` (sentinela, XNA/XAP, category), `remover_atualizacao_futura` (17 linhas do bureau), `checar_eventos` (nenhum evento observado > 0) |
+| `src/features.py` | razões do treino, uma função de agregação por tabela, `montar_base` e a descrição de cada feature |
+| `src/pipeline_etapa_02.py` | roda tudo: lê → limpa → agrega → junta → valida → salva |
+| `tests/test_tratamento.py`, `tests/test_features.py` | testes com DataFrames inventados de 2 a 4 linhas |
+| `notebooks/02_tratamento_features.ipynb` | conferências visuais e, no fim, a lista das features escolhidas |
+| `data/processed/base_modelo.parquet` | base final do modelo, 1 linha por cliente |
+| `reports/etapa_02/features.csv` | **uma linha por feature**: origem, como é calculada, medidas, decisão e motivo |
+| `reports/etapa_02/colunas_origem.csv` | **uma linha por coluna original**: destino (feature direta / usada na agregação / saiu / fora do modelo) e motivo |
+| `reports/etapa_02/tratamento.csv` | o que o tratamento mudou em cada tabela |
+
+### O que o tratamento fez
+| Tabela | Sentinela 365243 → nulo | XNA/XAP → nulo | Linhas removidas |
+|---|---:|---:|---:|
+| aplicacao_treino | 55.374 | 55.378 | 0 |
+| bureau_credito | 0 | 0 | 17 |
+| saldo_bureau_mensal | 0 | 0 | 102 |
+| pagamentos | 0 | 0 | 0 |
+| pos | 0 | 2 | 0 |
+| cartao | 0 | 0 | 0 |
+| aplicacoes_anteriores | 1.286.947 | 6.178.010 | 0 |
+
+- Antes de apagar o sentinela do treino foi criado `sem_emprego` (55.374 clientes = 1).
+- As 17 linhas removidas do bureau são os créditos atualizados depois do dia 0. Os 102 meses removidos do saldo mensal são desses créditos.
+- Depois do tratamento, um `assert` confere que nenhuma coluna de evento observado tem valor > 0, em nenhuma tabela. Ele passou.
+- As categóricas viraram o tipo `category` do pandas, que o LightGBM usa direto.
+
+### Features criadas
+Padrão de nome: `<coluna>_<tabela>_<estatística>`. As siglas das tabelas são `bur` (bureau), `sbm` (saldo do bureau mensal), `ant` (anteriores), `pag` (pagamentos), `pos` e `car` (cartão). As estatísticas são `media`, `max`, `soma`, `qtd` (nº de linhas), `pct` (% de linhas com o indicador) e `recente` (mês mais recente). O nome se lê de dentro para fora: `atraso_parcela_pag_max_ant_media` é a **média por cliente** (`ant_media`) do **máximo por contrato** (`pag_max`) do atraso de cada parcela. Como as datas continuam começando com `dias_`, elas ficam fora do critério de redundância também depois de agregadas.
+
+- **Treino (razões do dia 0):** `credito_renda`, `anuidade_renda`, `anuidade_credito` (prazo implícito), `renda_por_pessoa`, `emprego_idade` e `sem_emprego`.
+- **Pagamentos → parcela → contrato:** os pagamentos parciais são somados por parcela (10.572.221 pagamentos viram 10.031.541 parcelas, e o total pago é o mesmo antes e depois). Por parcela: atraso (nunca negativo), parcela atrasada (0/1) e quanto falta pagar. Por contrato: média e máximo do atraso, % de parcelas atrasadas e soma do que falta pagar.
+- **POS → contrato:** máximo dos dois atrasos, % de meses com atraso, parcelas futuras no mês mais recente e nº de meses.
+- **Cartão → contrato:** utilização média (saldo ÷ limite), máximo do atraso, saques médios, pago ÷ mínimo e máximo de parcelas vencidas.
+- **Anteriores → cliente:** nº de pedidos, % aprovados e % recusados, médias de valor, anuidade, entrada e nº de pagamentos, pedido mais recente, soma das flags de última aplicação, duração do contrato e término real vs. previsto, mais **média e máximo** de cada agregado de contrato acima.
+- **Saldo mensal → crédito do bureau → cliente:** nº de meses, % de meses com atraso (status 1 a 5) e pior status, com a média por cliente.
+- **Bureau → cliente:** nº de créditos, % ativos, soma da dívida e do crédito total, dívida ÷ crédito, máximo de `dias_vencido`, soma do valor vencido, máximo de prorrogações, crédito mais recente e médio, média do fim previsto, atualização mais recente e nº de cartões e de créditos de consumo.
+- Toda razão passa por `features.dividir`: a divisão por zero vira nulo e não `inf`. A base final não tem nenhum `inf` e nenhum 365243.
+
+### Seleção das features
+`eda.validar_colunas` rodou na base agregada sem `id_cliente`, `tem_atraso`, `genero` e `estado_civil` (`qtd_filhos` entra, porque é feature). Das 132 candidatas, **124 ficaram** e **8 caíram, todas por redundância**. Nenhuma passou de 90% de nulos (a maior é `pago_minimo_car_media_ant_media`, com 83,3%), então não há colunas em "discutir" nesta etapa. Nenhuma ficou quase constante.
+
+| Origem | Ficaram | Caíram |
+|---|---:|---:|
+| aplicacao_treino | 72 | 1 |
+| bureau_credito | 14 | 0 |
+| saldo_bureau_mensal | 3 | 0 |
+| aplicacoes_anteriores | 12 | 2 |
+| pagamentos | 8 | 0 |
+| pos | 10 | 0 |
+| cartao | 5 | 5 |
+| **Total** | **124** | **8** |
+
+Destino das 205 colunas originais (`colunas_origem.csv`): 67 entram direto, 39 do histórico ficaram por meio das features, 2 ficaram fora do modelo (justiça) e 97 saíram.
+
+**Tabela A: colunas que saíram** (as 49 do treino que já caíram na Etapa 1 estão agrupadas por critério; o valor medido de cada uma está na tabela da Etapa 1)
+
+| Tabela | Coluna | Motivo |
+|---|---|---|
+| aplicacao_treino | `tem_telefone_celular`, `flag_contato_celular`, `flag_documento_2`, `flag_documento_4`, `flag_documento_7`, `flag_documento_9`, `flag_documento_10`, `flag_documento_11`, `flag_documento_12`, `flag_documento_13`, `flag_documento_14`, `flag_documento_15`, `flag_documento_16`, `flag_documento_17`, `flag_documento_18`, `flag_documento_19`, `flag_documento_20`, `flag_documento_21` | Etapa 1: quase constante (18 colunas) |
+| aplicacao_treino | `preco_bens`, `rating_regiao_cliente_com_cidade`, `moda_apartamentos`, `moda_area_porao`, `moda_anos_exploracao_inicio`, `moda_anos_construcao`, `moda_area_comum`, `moda_elevadores`, `moda_entradas`, `moda_andares_maximo`, `moda_andares_minimo`, `moda_area_terreno`, `moda_apartamentos_habitaveis`, `moda_area_habitavel`, `moda_apartamentos_nao_habitaveis`, `moda_area_nao_habitavel`, `media_apartamentos_medi`, `media_area_porao_medi`, `media_anos_exploracao_inicio_medi`, `media_anos_construcao_medi`, `media_area_comum_medi`, `media_elevadores_medi`, `media_entradas_medi`, `media_andares_maximo_medi`, `media_andares_minimo_medi`, `media_area_terreno_medi`, `media_apartamentos_habitaveis_medi`, `media_area_habitavel_medi`, `media_apartamentos_nao_habitaveis_medi`, `media_area_nao_habitavel_medi`, `qtd_observados_circulo_social_60dias` | Etapa 1: redundante (31 colunas) |
+| aplicacao_treino | `genero` | atributo sensível: guardado só para a checagem de justiça |
+| aplicacao_treino | `estado_civil` | atributo sensível: guardado só para a checagem de justiça |
+| aplicacao_treino | `dia_semana_inicio_processo` | descreve o processo, não o cliente (decisão do usuário) |
+| aplicacao_treino | `hora_inicio_processo_appr` | descreve o processo, não o cliente (decisão do usuário) |
+| bureau_credito | `moeda_credito` | Etapa 1 (quase_constante): valor mais frequente em 99.92% |
+| bureau_credito | `dias_ate_data_final_real` | não agregada nesta etapa |
+| bureau_credito | `valor_maximo_credito_vencido` | não agregada nesta etapa |
+| bureau_credito | `valor_credito_limite` | não agregada nesta etapa |
+| bureau_credito | `valor_anuidade` | não agregada nesta etapa |
+| aplicacoes_anteriores | `tipo_contrato` | não agregada nesta etapa |
+| aplicacoes_anteriores | `valor_emprestimo` | Etapa 1 (redundante): \|r\|=0.976 com valor_aplicacao |
+| aplicacoes_anteriores | `valor_entrada` | não agregada nesta etapa |
+| aplicacoes_anteriores | `preco_bens` | Etapa 1 (redundante): \|r\|=0.993 com valor_emprestimo |
+| aplicacoes_anteriores | `dia_semana_inicio_processo` | descreve o processo, não o cliente (decisão do usuário) |
+| aplicacoes_anteriores | `hora_inicio_processo_appr` | descreve o processo, não o cliente (decisão do usuário) |
+| aplicacoes_anteriores | `flag_ultima_aplicacao_por_contrato` | critério na base agregada: ultima_por_contrato_ant_soma (\|r\|=0.998 com id_aplicacao_anterior_ant_qtd) |
+| aplicacoes_anteriores | `flag_ultima_aplicacao_dia` | critério na base agregada: flag_ultima_aplicacao_dia_ant_soma (\|r\|=0.999 com ultima_por_contrato_ant_soma) |
+| aplicacoes_anteriores | `taxa_juros_primaria` | 99,66% nulos (decisão do usuário) |
+| aplicacoes_anteriores | `taxa_juros_privilegiada` | 99,66% nulos (decisão do usuário) |
+| aplicacoes_anteriores | `proposito_emprestimo_cash` | não agregada nesta etapa |
+| aplicacoes_anteriores | `tipo_pagamento` | não agregada nesta etapa |
+| aplicacoes_anteriores | `codigo_motivo_rejeicao` | não agregada nesta etapa |
+| aplicacoes_anteriores | `tipo_acompanhante` | não agregada nesta etapa |
+| aplicacoes_anteriores | `tipo_cliente` | não agregada nesta etapa |
+| aplicacoes_anteriores | `categoria_bens` | não agregada nesta etapa |
+| aplicacoes_anteriores | `portafolio` | não agregada nesta etapa |
+| aplicacoes_anteriores | `tipo_produto` | não agregada nesta etapa |
+| aplicacoes_anteriores | `tipo_canal` | não agregada nesta etapa |
+| aplicacoes_anteriores | `area_loja_vendedor` | não agregada nesta etapa |
+| aplicacoes_anteriores | `industria_vendedor` | não agregada nesta etapa |
+| aplicacoes_anteriores | `grupo_rendimento` | não agregada nesta etapa |
+| aplicacoes_anteriores | `combinacao_produto` | não agregada nesta etapa |
+| aplicacoes_anteriores | `dias_ate_primeiro_saque` | não agregada nesta etapa |
+| aplicacoes_anteriores | `flag_seguro_aprovacao` | não agregada nesta etapa |
+| pos | `qtd_parcelas` | não agregada nesta etapa |
+| pos | `status_contrato` | não agregada nesta etapa |
+| cartao | `mes_relativo` | não agregada nesta etapa |
+| cartao | `valor_saques_caixa_mes` | não agregada nesta etapa |
+| cartao | `valor_saques_outros_mes` | não agregada nesta etapa |
+| cartao | `valor_saques_pos_mes` | não agregada nesta etapa |
+| cartao | `valor_pagamento_mes` | Etapa 1 (redundante): \|r\|=0.995 com valor_pagamento_total_mes |
+| cartao | `valor_principal_recebivel` | Etapa 1 (redundante): \|r\|=1.000 com valor_saldo |
+| cartao | `valor_recebivel` | Etapa 1 (redundante): \|r\|=1.000 com valor_principal_recebivel |
+| cartao | `valor_total_recebivel` | Etapa 1 (redundante): \|r\|=1.000 com valor_recebivel |
+| cartao | `qtd_saques_caixa_mes` | não agregada nesta etapa |
+| cartao | `qtd_saques_mes` | não agregada nesta etapa |
+| cartao | `qtd_saques_outros_mes` | não agregada nesta etapa |
+| cartao | `qtd_saques_pos_mes` | Etapa 1 (redundante): \|r\|=0.953 com qtd_saques_mes |
+| cartao | `status_contrato` | não agregada nesta etapa |
+| cartao | `dias_atraso_definido` | não agregada nesta etapa |
+
+Features criadas que caíram no critério da base agregada:
+
+| Feature | Origem | Motivo |
+|---|---|---|
+| `sem_emprego` | aplicacao_treino | redundante: \|r\|=1.000 com tem_telefone_trabalho |
+| `ultima_por_contrato_ant_soma` | aplicacoes_anteriores | redundante: \|r\|=0.998 com id_aplicacao_anterior_ant_qtd |
+| `flag_ultima_aplicacao_dia_ant_soma` | aplicacoes_anteriores | redundante: \|r\|=0.999 com ultima_por_contrato_ant_soma |
+| `utilizacao_car_media_ant_max` | cartao | redundante: \|r\|=0.999 com utilizacao_car_media_ant_media |
+| `dias_atraso_principal_car_max_ant_max` | cartao | redundante: \|r\|=1.000 com dias_atraso_principal_car_max_ant_media |
+| `valor_saques_mes_car_media_ant_max` | cartao | redundante: \|r\|=0.998 com valor_saques_mes_car_media_ant_media |
+| `pago_minimo_car_media_ant_max` | cartao | redundante: \|r\|=1.000 com pago_minimo_car_media_ant_media |
+| `qtd_parcelas_vencidas_acumulada_car_max_ant_max` | cartao | redundante: \|r\|=0.999 com qtd_parcelas_vencidas_acumulada_car_max_ant_media |
+
+**Tabela B: colunas e features que ficaram** (124 features; todas passaram nos três critérios na base agregada)
+
+B1. Colunas originais do treino que entram direto (67): `tipo_contrato`, `possui_carro`, `possui_imovel`, `qtd_filhos`, `renda_total`, `valor_emprestimo`, `valor_anuidade`, `tipo_acompanhante`, `tipo_renda`, `tipo_educacao`, `tipo_moradia`, `populacao_relativa_regiao`, `dias_desde_nascimento`, `dias_desde_emprego_atual`, `dias_desde_registro_cliente`, `dias_desde_publicacao_id`, `idade_carro`, `tem_telefone_trabalho`, `flag_telefone_trabalho`, `tem_telefone_residencial`, `tem_email`, `tipo_ocupacao`, `qtd_membros_familia`, `rating_regiao_cliente`, `regiao_registro_diferente_moradia`, `regiao_registro_diferente_trabalho`, `regiao_moradia_diferente_trabalho`, `cidade_registro_diferente_moradia`, `cidade_registro_diferente_trabalho`, `cidade_moradia_diferente_trabalho`, `tipo_organizacao`, `score_externo_1`, `score_externo_2`, `score_externo_3`, `media_apartamentos_regiao`, `media_area_porao`, `media_anos_exploracao_inicio`, `media_anos_construcao`, `media_area_comum`, `media_elevadores`, `media_entradas`, `media_andares_maximo`, `media_andares_minimo`, `media_area_terreno`, `media_apartamentos_habitaveis`, `media_area_habitavel`, `media_apartamentos_nao_habitaveis`, `media_area_nao_habitavel`, `moda_fundo_reparacao`, `moda_tipo_casa`, `moda_area_total`, `moda_material_paredes`, `moda_estado_emergencia`, `qtd_observados_circulo_social_30dias`, `qtd_atraso_circulo_social_30dias`, `qtd_atraso_circulo_social_60dias`, `dias_desde_ultima_mudanca_telefone`, `flag_documento_3`, `flag_documento_5`, `flag_documento_6`, `flag_documento_8`, `qtd_solicitacoes_bureau_hora`, `qtd_solicitacoes_bureau_dia`, `qtd_solicitacoes_bureau_semana`, `qtd_solicitacoes_bureau_mes`, `qtd_solicitacoes_bureau_trimestre`, `qtd_solicitacoes_bureau_ano`.
+
+B2. Features criadas (razões do treino e agregados do histórico):
+
+| Feature | Origem | Como é calculada | % nulos |
+|---|---|---|---:|
+| `credito_renda` | aplicacao_treino | `valor_emprestimo` ÷ `renda_total` | 0.0 |
+| `anuidade_renda` | aplicacao_treino | `valor_anuidade` ÷ `renda_total` | 0.0 |
+| `anuidade_credito` | aplicacao_treino | `valor_anuidade` ÷ `valor_emprestimo` (prazo implícito) | 0.0 |
+| `renda_por_pessoa` | aplicacao_treino | `renda_total` ÷ `qtd_membros_familia` | 0.0 |
+| `emprego_idade` | aplicacao_treino | `dias_desde_emprego_atual` ÷ `dias_desde_nascimento` | 18.0 |
+| `id_bureau_bur_qtd` | bureau_credito | nº de linhas `id_bureau` por cliente | 14.3 |
+| `ativo_bur_pct` | bureau_credito | % de linhas com `ativo` por cliente (`ativo` = 1 se `status_credito` = Active) | 14.3 |
+| `valor_credito_divida_bur_soma` | bureau_credito | soma `valor_credito_divida` por cliente | 14.3 |
+| `valor_credito_total_bur_soma` | bureau_credito | soma `valor_credito_total` por cliente | 14.3 |
+| `dias_vencido_bur_max` | bureau_credito | máximo `dias_vencido` por cliente | 14.3 |
+| `valor_credito_vencido_bur_soma` | bureau_credito | soma `valor_credito_vencido` por cliente | 14.3 |
+| `qtd_creditos_prorrogados_bur_max` | bureau_credito | máximo `qtd_creditos_prorrogados` por cliente | 14.3 |
+| `dias_desde_credito_bur_max` | bureau_credito | máximo `dias_desde_credito` por cliente | 14.3 |
+| `dias_desde_credito_bur_media` | bureau_credito | média `dias_desde_credito` por cliente | 14.3 |
+| `dias_ate_fim_credito_bur_media` | bureau_credito | média `dias_ate_fim_credito` por cliente | 15.1 |
+| `dias_desde_atualizacao_credito_bur_max` | bureau_credito | máximo `dias_desde_atualizacao_credito` por cliente | 14.3 |
+| `cartao_bur_soma` | bureau_credito | soma `cartao` por cliente (`cartao` = 1 se `tipo_credito` = Credit card) | 14.3 |
+| `consumo_bur_soma` | bureau_credito | soma `consumo` por cliente (`consumo` = 1 se `tipo_credito` = Consumer credit) | 14.3 |
+| `mes_relativo_sbm_qtd_bur_media` | saldo_bureau_mensal | média por cliente de [nº de linhas `mes_relativo` por crédito do bureau] | 70.0 |
+| `status_atraso_sbm_pct_bur_media` | saldo_bureau_mensal | média por cliente de [% de linhas com `status_atraso` por crédito do bureau (`status_atraso` = 1 se `status_balance` entre 1 e 5 (algum atraso no mês))] | 70.0 |
+| `pior_status_sbm_max_bur_media` | saldo_bureau_mensal | média por cliente de [máximo `pior_status` por crédito do bureau (`pior_status` = `status_balance` como número (C = 0, X = nulo))] | 70.5 |
+| `divida_credito_bur` | bureau_credito | soma de `valor_credito_divida` ÷ soma de `valor_credito_total` por cliente | 14.7 |
+| `id_aplicacao_anterior_ant_qtd` | aplicacoes_anteriores | nº de linhas `id_aplicacao_anterior` por cliente | 5.3 |
+| `aprovado_ant_pct` | aplicacoes_anteriores | % de linhas com `aprovado` por cliente (`aprovado` = 1 se `status_contrato` = Approved) | 5.3 |
+| `recusado_ant_pct` | aplicacoes_anteriores | % de linhas com `recusado` por cliente (`recusado` = 1 se `status_contrato` = Refused) | 5.3 |
+| `valor_aplicacao_ant_media` | aplicacoes_anteriores | média `valor_aplicacao` por cliente | 5.3 |
+| `valor_anuidade_ant_media` | aplicacoes_anteriores | média `valor_anuidade` por cliente | 5.5 |
+| `taxa_entrada_ant_media` | aplicacoes_anteriores | média `taxa_entrada` por cliente | 11.0 |
+| `qtd_pagamentos_ant_media` | aplicacoes_anteriores | média `qtd_pagamentos` por cliente | 5.5 |
+| `dias_ate_decisao_ant_max` | aplicacoes_anteriores | máximo `dias_ate_decisao` por cliente | 5.3 |
+| `duracao_contrato_ant_media` | aplicacoes_anteriores | média `duracao_contrato` por cliente (`duracao_contrato` = `dias_ate_termino` − `dias_ate_primeira_parcela_vencida`) | 13.2 |
+| `duracao_contrato_ant_max` | aplicacoes_anteriores | máximo `duracao_contrato` por cliente (`duracao_contrato` = `dias_ate_termino` − `dias_ate_primeira_parcela_vencida`) | 13.2 |
+| `termino_vs_previsto_ant_media` | aplicacoes_anteriores | média `termino_vs_previsto` por cliente (`termino_vs_previsto` = `dias_ate_ultima_parcela_vencida` − `dias_ultima_parcela_vencida_v1`) | 13.0 |
+| `termino_vs_previsto_ant_max` | aplicacoes_anteriores | máximo `termino_vs_previsto` por cliente (`termino_vs_previsto` = `dias_ate_ultima_parcela_vencida` − `dias_ultima_parcela_vencida_v1`) | 13.0 |
+| `atraso_parcela_pag_media_ant_media` | pagamentos | média por cliente de [média `atraso_parcela` por contrato (`atraso_parcela` = max(`dias_entrada_pagamento` − `dias_parcela`, 0), com os pagamentos somados por parcela (`id_aplicacao_anterior` + `numero_versao_parcela` + `numero_parcela`))] | 5.9 |
+| `atraso_parcela_pag_media_ant_max` | pagamentos | máximo por cliente de [média `atraso_parcela` por contrato (`atraso_parcela` = max(`dias_entrada_pagamento` − `dias_parcela`, 0), com os pagamentos somados por parcela (`id_aplicacao_anterior` + `numero_versao_parcela` + `numero_parcela`))] | 5.9 |
+| `atraso_parcela_pag_max_ant_media` | pagamentos | média por cliente de [máximo `atraso_parcela` por contrato (`atraso_parcela` = max(`dias_entrada_pagamento` − `dias_parcela`, 0), com os pagamentos somados por parcela (`id_aplicacao_anterior` + `numero_versao_parcela` + `numero_parcela`))] | 5.9 |
+| `atraso_parcela_pag_max_ant_max` | pagamentos | máximo por cliente de [máximo `atraso_parcela` por contrato (`atraso_parcela` = max(`dias_entrada_pagamento` − `dias_parcela`, 0), com os pagamentos somados por parcela (`id_aplicacao_anterior` + `numero_versao_parcela` + `numero_parcela`))] | 5.9 |
+| `parcela_atrasada_pag_media_ant_media` | pagamentos | média por cliente de [média `parcela_atrasada` por contrato (`parcela_atrasada` = 1 se atraso_parcela > 0 (`dias_entrada_pagamento` depois de `dias_parcela`))] | 5.9 |
+| `parcela_atrasada_pag_media_ant_max` | pagamentos | máximo por cliente de [média `parcela_atrasada` por contrato (`parcela_atrasada` = 1 se atraso_parcela > 0 (`dias_entrada_pagamento` depois de `dias_parcela`))] | 5.9 |
+| `falta_pagar_pag_soma_ant_media` | pagamentos | média por cliente de [soma `falta_pagar` por contrato (`falta_pagar` = `valor_parcela_esperado` − soma de `valor_pagamento_real` da parcela)] | 5.9 |
+| `falta_pagar_pag_soma_ant_max` | pagamentos | máximo por cliente de [soma `falta_pagar` por contrato (`falta_pagar` = `valor_parcela_esperado` − soma de `valor_pagamento_real` da parcela)] | 5.9 |
+| `dias_atraso_principal_pos_max_ant_media` | pos | média por cliente de [máximo `dias_atraso_principal` por contrato] | 6.7 |
+| `dias_atraso_principal_pos_max_ant_max` | pos | máximo por cliente de [máximo `dias_atraso_principal` por contrato] | 6.7 |
+| `dias_atraso_definido_pos_max_ant_media` | pos | média por cliente de [máximo `dias_atraso_definido` por contrato] | 6.7 |
+| `dias_atraso_definido_pos_max_ant_max` | pos | máximo por cliente de [máximo `dias_atraso_definido` por contrato] | 6.7 |
+| `mes_atrasado_pos_pct_ant_media` | pos | média por cliente de [% de linhas com `mes_atrasado` por contrato (`mes_atrasado` = 1 se `dias_atraso_principal` > 0 no mês)] | 6.7 |
+| `mes_atrasado_pos_pct_ant_max` | pos | máximo por cliente de [% de linhas com `mes_atrasado` por contrato (`mes_atrasado` = 1 se `dias_atraso_principal` > 0 no mês)] | 6.7 |
+| `qtd_parcelas_futuras_pos_recente_ant_media` | pos | média por cliente de [valor do mês mais recente `qtd_parcelas_futuras` por contrato] | 6.7 |
+| `qtd_parcelas_futuras_pos_recente_ant_max` | pos | máximo por cliente de [valor do mês mais recente `qtd_parcelas_futuras` por contrato] | 6.7 |
+| `mes_relativo_pos_qtd_ant_media` | pos | média por cliente de [nº de linhas `mes_relativo` por contrato] | 6.7 |
+| `mes_relativo_pos_qtd_ant_max` | pos | máximo por cliente de [nº de linhas `mes_relativo` por contrato] | 6.7 |
+| `utilizacao_car_media_ant_media` | cartao | média por cliente de [média `utilizacao` por contrato (`utilizacao` = `valor_saldo` ÷ `limite_credito_atual`)] | 74.9 |
+| `dias_atraso_principal_car_max_ant_media` | cartao | média por cliente de [máximo `dias_atraso_principal` por contrato] | 74.7 |
+| `valor_saques_mes_car_media_ant_media` | cartao | média por cliente de [média `valor_saques_mes` por contrato] | 74.7 |
+| `pago_minimo_car_media_ant_media` | cartao | média por cliente de [média `pago_minimo` por contrato (`pago_minimo` = `valor_pagamento_total_mes` ÷ `valor_pagamento_minimo`)] | 83.3 |
+| `qtd_parcelas_vencidas_acumulada_car_max_ant_media` | cartao | média por cliente de [máximo `qtd_parcelas_vencidas_acumulada` por contrato] | 74.7 |
+
+B3. Colunas originais do histórico que ficaram por meio das features (destino de cada coluna em `colunas_origem.csv`):
+
+| Tabela | Coluna | Vira |
+|---|---|---|
+| bureau_credito | `status_credito` | ativo_bur_pct |
+| bureau_credito | `dias_desde_credito` | dias_desde_credito_bur_max, dias_desde_credito_bur_media |
+| bureau_credito | `dias_vencido` | dias_vencido_bur_max (voltou por decisão do usuário) |
+| bureau_credito | `dias_ate_fim_credito` | dias_ate_fim_credito_bur_media |
+| bureau_credito | `qtd_creditos_prorrogados` | qtd_creditos_prorrogados_bur_max (voltou por decisão do usuário) |
+| bureau_credito | `valor_credito_total` | valor_credito_total_bur_soma, divida_credito_bur |
+| bureau_credito | `valor_credito_divida` | valor_credito_divida_bur_soma, divida_credito_bur |
+| bureau_credito | `valor_credito_vencido` | valor_credito_vencido_bur_soma (voltou por decisão do usuário) |
+| bureau_credito | `tipo_credito` | cartao_bur_soma, consumo_bur_soma |
+| bureau_credito | `dias_desde_atualizacao_credito` | dias_desde_atualizacao_credito_bur_max (voltou por decisão do usuário) |
+| aplicacoes_anteriores | `valor_anuidade` | valor_anuidade_ant_media |
+| aplicacoes_anteriores | `valor_aplicacao` | valor_aplicacao_ant_media |
+| aplicacoes_anteriores | `taxa_entrada` | taxa_entrada_ant_media |
+| aplicacoes_anteriores | `status_contrato` | aprovado_ant_pct, recusado_ant_pct |
+| aplicacoes_anteriores | `dias_ate_decisao` | dias_ate_decisao_ant_max |
+| aplicacoes_anteriores | `qtd_pagamentos` | qtd_pagamentos_ant_media |
+| aplicacoes_anteriores | `dias_ate_primeira_parcela_vencida` | duracao_contrato_ant_media, duracao_contrato_ant_max |
+| aplicacoes_anteriores | `dias_ultima_parcela_vencida_v1` | termino_vs_previsto_ant_media, termino_vs_previsto_ant_max |
+| aplicacoes_anteriores | `dias_ate_ultima_parcela_vencida` | termino_vs_previsto_ant_media, termino_vs_previsto_ant_max |
+| aplicacoes_anteriores | `dias_ate_termino` | duracao_contrato_ant_media, duracao_contrato_ant_max |
+| saldo_bureau_mensal | `mes_relativo` | mes_relativo_sbm_qtd_bur_media |
+| saldo_bureau_mensal | `status_balance` | status_atraso_sbm_pct_bur_media, pior_status_sbm_max_bur_media |
+| pagamentos | `numero_versao_parcela` | atraso_parcela_pag_media_ant_media, atraso_parcela_pag_media_ant_max, atraso_parcela_pag_max_ant_media, atraso_parcela_pag_max_ant_max |
+| pagamentos | `numero_parcela` | atraso_parcela_pag_media_ant_media, atraso_parcela_pag_media_ant_max, atraso_parcela_pag_max_ant_media, atraso_parcela_pag_max_ant_max |
+| pagamentos | `dias_parcela` | atraso_parcela_pag_media_ant_media, atraso_parcela_pag_media_ant_max, atraso_parcela_pag_max_ant_media, atraso_parcela_pag_max_ant_max, parcela_atrasada_pag_media_ant_media, parcela_atrasada_pag_media_ant_max |
+| pagamentos | `dias_entrada_pagamento` | atraso_parcela_pag_media_ant_media, atraso_parcela_pag_media_ant_max, atraso_parcela_pag_max_ant_media, atraso_parcela_pag_max_ant_max, parcela_atrasada_pag_media_ant_media, parcela_atrasada_pag_media_ant_max (voltou por decisão do usuário) |
+| pagamentos | `valor_parcela_esperado` | falta_pagar_pag_soma_ant_media, falta_pagar_pag_soma_ant_max |
+| pagamentos | `valor_pagamento_real` | falta_pagar_pag_soma_ant_media, falta_pagar_pag_soma_ant_max |
+| pos | `mes_relativo` | mes_relativo_pos_qtd_ant_media, mes_relativo_pos_qtd_ant_max |
+| pos | `qtd_parcelas_futuras` | qtd_parcelas_futuras_pos_recente_ant_media, qtd_parcelas_futuras_pos_recente_ant_max |
+| pos | `dias_atraso_principal` | dias_atraso_principal_pos_max_ant_media, dias_atraso_principal_pos_max_ant_max, mes_atrasado_pos_pct_ant_media, mes_atrasado_pos_pct_ant_max |
+| pos | `dias_atraso_definido` | dias_atraso_definido_pos_max_ant_media, dias_atraso_definido_pos_max_ant_max |
+| cartao | `valor_saldo` | utilizacao_car_media_ant_media |
+| cartao | `limite_credito_atual` | utilizacao_car_media_ant_media |
+| cartao | `valor_saques_mes` | valor_saques_mes_car_media_ant_media |
+| cartao | `valor_pagamento_minimo` | pago_minimo_car_media_ant_media |
+| cartao | `valor_pagamento_total_mes` | pago_minimo_car_media_ant_media |
+| cartao | `qtd_parcelas_vencidas_acumulada` | qtd_parcelas_vencidas_acumulada_car_max_ant_media |
+| cartao | `dias_atraso_principal` | dias_atraso_principal_car_max_ant_media |
+
+### Achados
+1. **`sem_emprego` é o mesmo sinal que `tem_telefone_trabalho`.** Os 55.374 clientes sem emprego são exatamente os que não têm telefone do trabalho, e só 12 outros clientes também não têm (|r| = 1,000). Pela regra, sai a segunda coluna (`sem_emprego`), mas a informação continua no modelo por meio de `tem_telefone_trabalho`. O XNA de `tipo_organizacao` também aparece em 55.374 clientes, o mesmo número.
+2. **A soma das flags de última aplicação acompanha o nº de pedidos.** Quase todo pedido tem flag 1 (99,5%), então a soma por cliente é praticamente a contagem de pedidos (|r| = 0,998). O sinal raro (pedidos que **não** foram a última aplicação) se perde nessa soma.
+3. **No cartão, o máximo por cliente é igual à média.** Quase todo cliente com cartão tem um só contrato de cartão, então as 5 versões "máximo" caíram por redundância com a "média". As features de cartão têm cerca de 75% de nulos (83% em pago ÷ mínimo), porque só 5,5% dos contratos anteriores têm cartão.
+4. **O saldo mensal do bureau cobre poucos créditos:** as 3 features dele têm cerca de 70% de nulos (só 35,7% dos créditos do bureau têm saldo mensal, ver Etapa 1).
+5. **`pago_minimo` tem valores extremos** (máximo de cerca de 471 mil vezes o mínimo) quando o pagamento mínimo é quase zero. Para o LightGBM isso não importa, porque ele usa só a ordem dos valores. Para um scorecard com regressão logística seria preciso limitar esses valores.
+6. `dias_ate_primeiro_saque` voltou pela decisão 8b, mas nenhuma feature desta etapa usa a coluna, então ela saiu como "não agregada".
+7. 1,10% dos clientes têm algum crédito vencido no bureau (`dias_vencido_bur_max` > 0). É o mesmo número da Etapa 1, o que confirma que a agregação não perdeu esse sinal raro.
+
+### Perguntas para o usuário (antes da próxima etapa)
+1. **Divisão treino/validação/teste:** aleatória e estratificada pelo alvo, com a limitação de não haver teste fora do tempo (decisão 22). Proporção sugerida: 70% / 15% / 15%. Concorda?
+2. **Flags de última aplicação (achado 2):** trocar a soma pela **contagem de pedidos com flag 0** (o evento raro), ou aceitar o descarte? (Recomendo: trocar pela contagem de 0. É uma linha em `agregar_anteriores`.)
+3. **`sem_emprego` (achado 1):** aceitar o descarte, já que a informação está em `tem_telefone_trabalho`? (Recomendo: sim.)
+4. **Colunas não agregadas** (categóricas dos pedidos anteriores, `valor_credito_limite`, saques do cartão etc.): deixar para depois da primeira modelagem e incluir só se o modelo pedir? (Recomendo: sim, como já foi decidido.)
+
+---
+
+## Registro de decisões
+Uma entrada por decisão, na ordem do pipeline.
+
+**1. Objetivo: previsão no dia 0 + política de score** (2026-12-08)
+- Decisão: prever a inadimplência com o que se sabe no dia 0 do empréstimo, sem usar nada do empréstimo atual como feature; a probabilidade vira faixas de score.
+- Alternativas: prever durante a vida do empréstimo (behavior score).
+- Motivo: é o momento da decisão de conceder o crédito (application score).
+- Fonte: `dados_descricao_colunas.csv` (as colunas `DAYS_*` são relativas à data do pedido).
+
+**2. Escopo da Etapa 1: só colunas originais** (2026-12-08)
+- Decisão: sem features novas e sem unir tabelas; só entender os dados e decidir manter/descartar/discutir.
+- Alternativas: já agregar o histórico por cliente.
+- Motivo: decidir primeiro o que entra, com a justificativa documentada.
+- Fonte: plano `plans/etapa_01_entendimento_dados.md`.
+
+**3. Ambiente: pandas + matplotlib, tudo em português** (2026-12-08)
+- Decisão: Python 3.12, pandas 3.1, pyarrow, matplotlib, jupyter, pytest (`requirements.txt`).
+- Alternativas: polars, seaborn/plotly.
+- Motivo: as bibliotecas mais comuns e documentadas, mais fáceis de aprender.
+- Fonte: documentação do pandas (pandas.pydata.org).
+
+**4. Leitura: CSV → Parquet em `data/interim/`, nomes em português** (2026-12-08)
+- Decisão: converter uma vez e ler os Parquets daí em diante.
+- Alternativas: ler o CSV toda vez.
+- Motivo: o Parquet é colunar e lê só as colunas pedidas, então é muito mais rápido e menor.
+- Fonte: documentação do pandas `DataFrame.to_parquet`; Apache Parquet (parquet.apache.org).
+
+**4b. Filtro: só linhas ligadas a um cliente do treino, em cadeia, já no Parquet** (2026-12-08)
+- Decisão: treino → bureau e anteriores (por `id_cliente`) → saldo do bureau (por `id_bureau`) → pagamentos, pos, cartão (por `id_aplicacao_anterior`). As remoções ficam em `filtro.csv`.
+- Alternativas: manter tudo e filtrar só na análise.
+- Motivo: as linhas removidas são de clientes que não temos (eram da base de teste do Kaggle) e só distorceriam as contas.
+- Fonte: `reports/etapa_01/filtro.csv`.
+
+**5. Perfil: chaves compostas, duplicatas, resumos sem ids** (2026-12-08)
+- Decisão: checar se a chave declarada no `JOINS_E_METADADOS.md` é única e contar linhas 100% duplicadas; resumo numérico sem os ids; resumo categórico à parte.
+- Alternativas: confiar na chave declarada.
+- Motivo: uma chave que não é única muda a granularidade (caso de `pagamentos`).
+- Fonte: documentação do pandas `DataFrame.duplicated` e `DataFrame.describe`.
+
+**6. Períodos: só informação conhecida até o dia 0** (2026-12-08)
+- Decisão: datas **previstas** em contrato continuam, mesmo se > 0; **eventos observados** com valor > 0 são vazamento; atrasos de contratos anteriores podem ficar, nada do empréstimo atual. Lista de observados em `config.EVENTOS_OBSERVADOS`.
+- Complemento (implementação, 2026-12-08): entraram também na lista `dias_ate_decisao`, `dias_desde_credito`, `mes_relativo` e as 5 datas `dias_desde_*` do treino, que pela descrição do dicionário também são eventos observados. Nenhuma tem valor > 0, então isso não muda nenhuma decisão, mas deixa a checagem completa.
+- Alternativas: tratar toda data > 0 como vazamento.
+- Motivo: uma data prevista no contrato já é conhecida no dia 0; um evento observado depois do dia 0 não é (vazamento de dados / data leakage).
+- Fonte: `dados_descricao_colunas.csv` (descrições das colunas `DAYS_*`); scikit-learn User Guide, seção "Data leakage" (Common pitfalls).
+
+**6b. Sentinela 365243 não conta como valor > 0 nem entra na correlação** (2026-12-08, na implementação; confirmada pelo usuário em 2026-12-09)
+- Decisão: na checagem de vazamento e no |r|, 365243 é tratado como "data não existe" (fora da conta). No `periodos.csv`, ele é contado à parte.
+- Alternativas: contar o sentinela como valor > 0, mas aí `dias_ate_primeiro_saque` sairia por vazamento sem ter evento depois do dia 0; ou deixá-lo na correlação, mas aí o r entre datas seria inflado porque o sentinela aparece nas mesmas linhas.
+- Motivo: o sentinela é um código de ausência (≈ 1000 anos no futuro) e não um evento observado.
+- Fonte: `reports/etapa_01/periodos.csv` (colunas `qtd_365243` e `qtd_maior_que_zero`).
+
+**7. Alvo = `tem_atraso` binário** (2026-12-08)
+- Decisão: 1 = inadimplente, 0 = adimplente, como o `TARGET` da competição.
+- Alternativas: reconstruir atraso de 60/90 dias (descartada pelo usuário).
+- Motivo: é o alvo oficial dos dados. Limitação: o dicionário fala em "atraso de mais de X dias em uma das primeiras Y parcelas" sem dizer X e Y.
+- Fonte: `dados_descricao_colunas.csv` (linha TARGET); página de dados da competição Kaggle "Home Credit Default Risk".
+
+**8. Validação das colunas** (2026-12-08)
+- Decisão: vazamento, quase constante (≥ 99%) e redundante (|r| > 0,95) descartam; > 90% de nulos vai para discussão e prevalece sobre quase constante; coluna principal cai em discutir em vez de sair; evento observado com qualquer valor > 0 tira a coluna inteira; a relação com o alvo fica para depois.
+- Alternativas: descartar por nulos > 60%; descartar por IV < 0,02.
+- Motivo: tirar só o que é claramente inútil ou proibido, sem olhar o alvo, para não decidir com base no que o modelo vai prever.
+- Fonte: documentação do pandas `DataFrame.corr` e `Series.value_counts`; scikit-learn `VarianceThreshold` (referência para o critério de quase constante); `reports/etapa_01/colunas.csv`.
+
+**8b. Datas fora do critério de redundância** (2026-12-09, resposta à pergunta 1 da Etapa 1)
+- Decisão: colunas de data (`dias_*`, menos as contagens de atraso de `DIAS_CONTAGEM`) não entram no |r| > 0,95, nem nas tabelas originais nem nas features agregadas. A Etapa 1 foi rodada de novo e 5 colunas passaram a "manter".
+- Alternativas: manter a regra (perder as 4 datas de anteriores e só segurar `dias_entrada_pagamento` por ser principal).
+- Motivo: duas datas relativas ao dia 0 se correlacionam porque as duas medem "há quanto tempo foi". A informação útil está na diferença entre elas (duração do contrato, atraso do pagamento), que só dá para calcular com as duas colunas.
+- Fonte: Etapa 1, Achado 1; `notebooks/01_entendimento_dados.ipynb`, seção 6b; `tests/test_eda.py::test_datas_fora_da_redundancia`.
+
+**9. Colunas em "discutir" e quase constantes por linha** (2026-12-09, perguntas 3 e 4 da Etapa 1)
+- Decisão: `dias_vencido` e `dias_entrada_pagamento` ficam. `valor_credito_vencido`, `qtd_creditos_prorrogados` e as duas flags de última aplicação voltam e são reavaliadas depois de agregar por cliente (`config.VOLTAM`). `taxa_juros_primaria` e `taxa_juros_privilegiada` saem (`config.SAEM`).
+- Alternativas: aplicar a regra da Etapa 1 (descartar as quase constantes por linha).
+- Motivo: um evento raro por linha (crédito vencido, prorrogação) pode atingir uma parte relevante dos clientes, e em crédito esse evento costuma ser o sinal de risco. As taxas têm 99,66% de nulos.
+- Fonte: Etapa 1, Achados 2 e 4; `reports/etapa_02/colunas_origem.csv`.
+
+**10. `dia_semana_inicio_processo` e `hora_inicio_processo_appr` saem** (2026-12-09, decisão do usuário)
+- Decisão: as duas saem do treino e dos pedidos anteriores.
+- Alternativas: manter (passaram nos critérios técnicos).
+- Motivo: descrevem o processo, não o cliente, e podem captar hábitos operacionais da época da coleta que não se repetem em produção.
+- Fonte: Etapa 1, Achado 8.
+
+**11. `genero` e `estado_civil` fora do modelo; `qtd_filhos` fica** (2026-12-09, pergunta 5 da Etapa 1 e decisão do usuário)
+- Decisão: as duas ficam em `base_modelo.parquet` só para a checagem de justiça do score (`config.FORA_DO_MODELO`) e não entram na validação nem nas features. `qtd_filhos` é feature e também entra na checagem (`config.COLUNAS_JUSTICA`).
+- Alternativas: usar como feature; apagar da base.
+- Motivo: decidir crédito por gênero ou estado civil é discriminatório. Guardar as colunas permite medir se o score trata os grupos de forma parecida.
+- Fonte: LGPD (Lei 13.709/2018), art. 6º, IX (não discriminação); Etapa 1, Achado 7.
+
+**12. Remover as 17 linhas do bureau atualizadas depois do dia 0** (2026-12-09, pergunta 2 da Etapa 1)
+- Decisão: saem os 17 créditos com `dias_desde_atualizacao_credito` > 0 e os 102 meses deles no saldo mensal (`tratamento.remover_atualizacao_futura`). A coluna volta.
+- Alternativas: descartar a coluna inteira (regra da Etapa 1).
+- Motivo: o vazamento está nas 17 linhas e não na coluna. As outras colunas dessas linhas (dívida, status) podem refletir um momento posterior ao dia 0.
+- Fonte: `reports/etapa_01/periodos.csv`; `reports/etapa_02/tratamento.csv`.
+
+**13. Sentinela 365243 → nulo, com o indicador `sem_emprego`** (2026-12-09, pergunta 7 da Etapa 1; confirma a 6b)
+- Decisão: em toda coluna `dias_*`, 365243 vira nulo. No treino, antes disso, cria-se `sem_emprego` = 1 quando `dias_desde_emprego_atual` = 365243.
+- Alternativas: manter o número (distorce médias, diferenças e correlações); trocar por um valor fixo.
+- Motivo: é um código de "não existe" e não uma data. No emprego, o código carrega informação (aposentado ou desempregado), por isso vira um indicador.
+- Fonte: `reports/etapa_01/periodos.csv`; `tests/test_tratamento.py::test_limpar_sentinela_e_xna`.
+
+**14. `XNA`/`XAP` → nulo; categóricas → `category`** (2026-12-09, na implementação)
+- Decisão: os códigos de "não se aplica" viram nulo, e o texto vira o tipo `category` do pandas, sem target encoding.
+- Alternativas: tratar XNA como uma categoria; one-hot; target encoding.
+- Motivo: XNA/XAP não são categorias reais. O LightGBM trata `category` e nulos direto, e sem target encoding não existe risco de vazar o alvo.
+- Fonte: documentação do LightGBM, "Advanced Topics" (Categorical Feature Support e Missing Value Handle); documentação do pandas, "Categorical data".
+
+**15. Conferência de eventos observados depois do tratamento** (2026-12-09)
+- Decisão: `tratamento.checar_eventos` para o pipeline se qualquer coluna de `EVENTOS_OBSERVADOS` tiver valor > 0, em qualquer tabela, depois da limpeza.
+- Alternativas: confiar no `validar_colunas` da base agregada.
+- Motivo: o `validar_colunas` só testa vazamento pelo nome exato da coluna, e os nomes agregados (`..._bur_max`) passariam sem checagem.
+- Fonte: `tests/test_tratamento.py::test_checar_eventos`.
+
+**16. Agregação neto → filho → cliente, com pagamentos somados por parcela** (2026-12-09)
+- Decisão: pagamentos, POS e cartão viram uma linha por contrato anterior. O saldo mensal vira uma linha por crédito do bureau. Depois, anteriores e bureau viram uma linha por cliente, com média e máximo dos agregados de contrato. Em pagamentos, os pagamentos parciais são somados por `id_aplicacao_anterior + numero_versao_parcela + numero_parcela` antes de medir o atraso. Nome das features: `<coluna>_<tabela>_<estatística>`.
+- Alternativas: agregar direto do neto para o cliente; medir o atraso por pagamento.
+- Motivo: o modelo precisa de uma linha por cliente. Medir por pagamento contaria um pagamento parcial como parcela inteira (a Etapa 1 mostrou que 1 linha = 1 pagamento).
+- Fonte: documentação do pandas, "Group by: split-apply-combine" (named aggregation); `notebooks/02_tratamento_features.ipynb`, seção 2a; `tests/test_features.py::test_agregar_pagamentos`.
+
+**17. Parcela sem pagamento** (2026-12-09)
+- Decisão: quando a parcela não tem pagamento (`dias_entrada_pagamento` nulo, 0,02%), o atraso fica nulo e `falta_pagar` = valor esperado.
+- Alternativas: tirar essas parcelas; considerar o atraso até o dia 0.
+- Motivo: sem a data do pagamento não dá para medir o atraso, mas dá para saber que nada foi pago.
+- Fonte: `tests/test_features.py::test_agregar_pagamentos`.
+
+**18. Razões com divisão por zero → nulo** (2026-12-09)
+- Decisão: toda razão passa por `features.dividir`, que troca `inf`/`-inf` por nulo (limite 0, mínimo 0, membros da família nulos etc.).
+- Alternativas: somar um valor pequeno ao denominador; trocar por 0.
+- Motivo: `inf` quebraria o `corr()` do `validar_colunas`. Nulo diz a verdade (a razão não existe), e o LightGBM aceita nulo.
+- Fonte: `tests/test_features.py::test_dividir_por_zero_vira_nulo`.
+
+**19. Colunas do histórico não agregadas ficam de fora** (2026-12-09, decisão do usuário)
+- Decisão: as numéricas que a Etapa 1 manteve mas o plano não agrega (por exemplo `valor_credito_limite`, `valor_entrada`, `area_loja_vendedor` e os demais saques do cartão) e as categóricas dos pedidos anteriores saem com o motivo "não agregada nesta etapa".
+- Alternativas: agregar tudo (média/máximo ou proporções por cliente).
+- Motivo: começar com features que têm uma leitura clara de risco. Dá para incluir as outras se a modelagem pedir.
+- Fonte: `reports/etapa_02/colunas_origem.csv`.
+
+**20. Cliente sem histórico fica com nulo** (2026-12-09, pergunta 8 da Etapa 1)
+- Decisão: left join dos agregados no treino. Quem não tem bureau (14,3%) ou pedidos anteriores (5,3%) fica com nulo nessas features.
+- Alternativas: preencher com 0 ou com a mediana.
+- Motivo: "sem histórico" é diferente de "histórico com valor 0". O LightGBM aprende para que lado mandar os nulos.
+- Fonte: documentação do LightGBM, "Advanced Topics" (Missing Value Handle); `tests/test_features.py::test_cliente_sem_historico_fica_nulo`.
+
+**21. Seleção final pelos critérios da Etapa 1, na base agregada** (2026-12-09, decisão do usuário)
+- Decisão: `validar_colunas` roda na base por cliente (sem id, alvo, `genero` e `estado_civil`). Quase constante e redundante descartam. Mais de 90% de nulos ficaria fora da base até o usuário decidir, mas nesta rodada nenhuma feature chegou a isso. As colunas de `VOLTAM` também podem cair aqui, e as duas flags caíram (Achado 2).
+- Alternativas: selecionar pela relação com o alvo (IV, importância do modelo).
+- Motivo: decidir sem olhar o alvo evita escolher features com base no que o modelo vai prever. A seleção pelo alvo, se houver, fica para depois da divisão, só com o conjunto de treino.
+- Fonte: `reports/etapa_02/features.csv`; scikit-learn User Guide, seção "Data leakage" (Common pitfalls).
+
+**22. Divisão aleatória estratificada na próxima etapa** (2026-12-09, pergunta 6 da Etapa 1)
+- Decisão: a divisão treino/validação/teste fica para uma etapa própria e vai ser aleatória e estratificada pelo alvo.
+- Alternativas: divisão no tempo (impossível sem datas de calendário).
+- Motivo: os dados só têm dias relativos ao pedido de cada cliente. Limitação registrada: não há teste "fora do tempo", então o desempenho medido pode ser otimista se o perfil dos clientes mudar com o tempo.
+- Fonte: Etapa 1, seção Períodos; scikit-learn `train_test_split` (parâmetro `stratify`).

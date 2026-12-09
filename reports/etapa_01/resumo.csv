@@ -1,0 +1,8 @@
+tabela,linhas,colunas,pct_nulos,unicos_id_cliente,unicos_id_bureau,unicos_id_aplicacao_anterior
+aplicacao_treino,307511,122,24.4,307511.0,,
+bureau_credito,1465325,17,13.75,263491.0,1465325.0,
+aplicacoes_anteriores,1413701,37,17.8,291057.0,,1413701.0
+saldo_bureau_mensal,14701612,3,0.0,,523515.0,
+pagamentos,10572221,8,0.01,289406.0,,820645.0
+pos,8251754,8,0.07,286967.0,,769614.0
+cartao,2354993,23,7.5,77934.0,,78285.0

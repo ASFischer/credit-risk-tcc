@@ -1,0 +1,8 @@
+tabela,chave,chave_unica,linhas_chave_repetida,linhas_100pct_duplicadas
+aplicacao_treino,id_cliente,True,0,0
+bureau_credito,id_bureau,True,0,0
+aplicacoes_anteriores,id_aplicacao_anterior,True,0,0
+saldo_bureau_mensal,id_bureau+mes_relativo,True,0,0
+pagamentos,id_aplicacao_anterior+numero_parcela,False,614163,0
+pos,id_aplicacao_anterior+mes_relativo,True,0,0
+cartao,id_aplicacao_anterior+mes_relativo,True,0,0

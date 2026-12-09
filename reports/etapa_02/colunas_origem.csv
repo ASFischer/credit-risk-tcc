@@ -1,0 +1,206 @@
+tabela,coluna,decisao_etapa_01,destino,motivo
+aplicacao_treino,tipo_contrato,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,genero,manter,fora do modelo,atributo sensível: guardado só para a checagem de justiça
+aplicacao_treino,possui_carro,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,possui_imovel,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,qtd_filhos,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,renda_total,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,valor_emprestimo,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,valor_anuidade,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,preco_bens,descartar,saiu,Etapa 1 (redundante): |r|=0.987 com valor_emprestimo
+aplicacao_treino,tipo_acompanhante,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,tipo_renda,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,tipo_educacao,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,estado_civil,manter,fora do modelo,atributo sensível: guardado só para a checagem de justiça
+aplicacao_treino,tipo_moradia,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,populacao_relativa_regiao,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,dias_desde_nascimento,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,dias_desde_emprego_atual,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,dias_desde_registro_cliente,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,dias_desde_publicacao_id,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,idade_carro,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,tem_telefone_celular,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 100.00%
+aplicacao_treino,tem_telefone_trabalho,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,flag_telefone_trabalho,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,flag_contato_celular,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.81%
+aplicacao_treino,tem_telefone_residencial,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,tem_email,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,tipo_ocupacao,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,qtd_membros_familia,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,rating_regiao_cliente,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,rating_regiao_cliente_com_cidade,descartar,saiu,Etapa 1 (redundante): |r|=0.951 com rating_regiao_cliente
+aplicacao_treino,dia_semana_inicio_processo,manter,saiu,"descreve o processo, não o cliente (decisão do usuário)"
+aplicacao_treino,hora_inicio_processo_appr,manter,saiu,"descreve o processo, não o cliente (decisão do usuário)"
+aplicacao_treino,regiao_registro_diferente_moradia,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,regiao_registro_diferente_trabalho,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,regiao_moradia_diferente_trabalho,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,cidade_registro_diferente_moradia,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,cidade_registro_diferente_trabalho,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,cidade_moradia_diferente_trabalho,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,tipo_organizacao,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,score_externo_1,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,score_externo_2,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,score_externo_3,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,media_apartamentos_regiao,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,media_area_porao,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,media_anos_exploracao_inicio,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,media_anos_construcao,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,media_area_comum,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,media_elevadores,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,media_entradas,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,media_andares_maximo,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,media_andares_minimo,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,media_area_terreno,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,media_apartamentos_habitaveis,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,media_area_habitavel,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,media_apartamentos_nao_habitaveis,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,media_area_nao_habitavel,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,moda_apartamentos,descartar,saiu,Etapa 1 (redundante): |r|=0.973 com media_apartamentos_regiao
+aplicacao_treino,moda_area_porao,descartar,saiu,Etapa 1 (redundante): |r|=0.973 com media_area_porao
+aplicacao_treino,moda_anos_exploracao_inicio,descartar,saiu,Etapa 1 (redundante): |r|=0.972 com media_anos_exploracao_inicio
+aplicacao_treino,moda_anos_construcao,descartar,saiu,Etapa 1 (redundante): |r|=0.989 com media_anos_construcao
+aplicacao_treino,moda_area_comum,descartar,saiu,Etapa 1 (redundante): |r|=0.977 com media_area_comum
+aplicacao_treino,moda_elevadores,descartar,saiu,Etapa 1 (redundante): |r|=0.979 com media_elevadores
+aplicacao_treino,moda_entradas,descartar,saiu,Etapa 1 (redundante): |r|=0.978 com media_entradas
+aplicacao_treino,moda_andares_maximo,descartar,saiu,Etapa 1 (redundante): |r|=0.986 com media_andares_maximo
+aplicacao_treino,moda_andares_minimo,descartar,saiu,Etapa 1 (redundante): |r|=0.986 com media_andares_minimo
+aplicacao_treino,moda_area_terreno,descartar,saiu,Etapa 1 (redundante): |r|=0.974 com media_area_terreno
+aplicacao_treino,moda_apartamentos_habitaveis,descartar,saiu,Etapa 1 (redundante): |r|=0.970 com media_apartamentos_habitaveis
+aplicacao_treino,moda_area_habitavel,descartar,saiu,Etapa 1 (redundante): |r|=0.972 com media_area_habitavel
+aplicacao_treino,moda_apartamentos_nao_habitaveis,descartar,saiu,Etapa 1 (redundante): |r|=0.969 com media_apartamentos_nao_habitaveis
+aplicacao_treino,moda_area_nao_habitavel,descartar,saiu,Etapa 1 (redundante): |r|=0.966 com media_area_nao_habitavel
+aplicacao_treino,media_apartamentos_medi,descartar,saiu,Etapa 1 (redundante): |r|=0.977 com moda_apartamentos
+aplicacao_treino,media_area_porao_medi,descartar,saiu,Etapa 1 (redundante): |r|=0.978 com moda_area_porao
+aplicacao_treino,media_anos_exploracao_inicio_medi,descartar,saiu,Etapa 1 (redundante): |r|=0.964 com moda_anos_exploracao_inicio
+aplicacao_treino,media_anos_construcao_medi,descartar,saiu,Etapa 1 (redundante): |r|=0.989 com moda_anos_construcao
+aplicacao_treino,media_area_comum_medi,descartar,saiu,Etapa 1 (redundante): |r|=0.980 com moda_area_comum
+aplicacao_treino,media_elevadores_medi,descartar,saiu,Etapa 1 (redundante): |r|=0.983 com moda_elevadores
+aplicacao_treino,media_entradas_medi,descartar,saiu,Etapa 1 (redundante): |r|=0.981 com moda_entradas
+aplicacao_treino,media_andares_maximo_medi,descartar,saiu,Etapa 1 (redundante): |r|=0.988 com moda_andares_maximo
+aplicacao_treino,media_andares_minimo_medi,descartar,saiu,Etapa 1 (redundante): |r|=0.988 com moda_andares_minimo
+aplicacao_treino,media_area_terreno_medi,descartar,saiu,Etapa 1 (redundante): |r|=0.981 com moda_area_terreno
+aplicacao_treino,media_apartamentos_habitaveis_medi,descartar,saiu,Etapa 1 (redundante): |r|=0.976 com moda_apartamentos_habitaveis
+aplicacao_treino,media_area_habitavel_medi,descartar,saiu,Etapa 1 (redundante): |r|=0.975 com moda_area_habitavel
+aplicacao_treino,media_apartamentos_nao_habitaveis_medi,descartar,saiu,Etapa 1 (redundante): |r|=0.979 com moda_apartamentos_nao_habitaveis
+aplicacao_treino,media_area_nao_habitavel_medi,descartar,saiu,Etapa 1 (redundante): |r|=0.976 com moda_area_nao_habitavel
+aplicacao_treino,moda_fundo_reparacao,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,moda_tipo_casa,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,moda_area_total,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,moda_material_paredes,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,moda_estado_emergencia,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,qtd_observados_circulo_social_30dias,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,qtd_atraso_circulo_social_30dias,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,qtd_observados_circulo_social_60dias,descartar,saiu,Etapa 1 (redundante): |r|=0.998 com qtd_observados_circulo_social_30dias
+aplicacao_treino,qtd_atraso_circulo_social_60dias,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,dias_desde_ultima_mudanca_telefone,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,flag_documento_2,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 100.00%
+aplicacao_treino,flag_documento_3,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,flag_documento_4,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.99%
+aplicacao_treino,flag_documento_5,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,flag_documento_6,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,flag_documento_7,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.98%
+aplicacao_treino,flag_documento_8,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,flag_documento_9,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.61%
+aplicacao_treino,flag_documento_10,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 100.00%
+aplicacao_treino,flag_documento_11,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.61%
+aplicacao_treino,flag_documento_12,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 100.00%
+aplicacao_treino,flag_documento_13,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.65%
+aplicacao_treino,flag_documento_14,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.71%
+aplicacao_treino,flag_documento_15,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.88%
+aplicacao_treino,flag_documento_16,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.01%
+aplicacao_treino,flag_documento_17,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.97%
+aplicacao_treino,flag_documento_18,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.19%
+aplicacao_treino,flag_documento_19,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.94%
+aplicacao_treino,flag_documento_20,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.95%
+aplicacao_treino,flag_documento_21,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.97%
+aplicacao_treino,qtd_solicitacoes_bureau_hora,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,qtd_solicitacoes_bureau_dia,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,qtd_solicitacoes_bureau_semana,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,qtd_solicitacoes_bureau_mes,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,qtd_solicitacoes_bureau_trimestre,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,qtd_solicitacoes_bureau_ano,manter,feature direta,passou nos critérios na base agregada
+bureau_credito,status_credito,manter,usada na agregação,vira: ativo_bur_pct
+bureau_credito,moeda_credito,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.92%
+bureau_credito,dias_desde_credito,manter,usada na agregação,"vira: dias_desde_credito_bur_max, dias_desde_credito_bur_media"
+bureau_credito,dias_vencido,discutir,usada na agregação,vira: dias_vencido_bur_max (voltou por decisão do usuário)
+bureau_credito,dias_ate_fim_credito,manter,usada na agregação,vira: dias_ate_fim_credito_bur_media
+bureau_credito,dias_ate_data_final_real,manter,saiu,não agregada nesta etapa
+bureau_credito,valor_maximo_credito_vencido,manter,saiu,não agregada nesta etapa
+bureau_credito,qtd_creditos_prorrogados,descartar,usada na agregação,vira: qtd_creditos_prorrogados_bur_max (voltou por decisão do usuário)
+bureau_credito,valor_credito_total,manter,usada na agregação,"vira: valor_credito_total_bur_soma, divida_credito_bur"
+bureau_credito,valor_credito_divida,manter,usada na agregação,"vira: valor_credito_divida_bur_soma, divida_credito_bur"
+bureau_credito,valor_credito_limite,manter,saiu,não agregada nesta etapa
+bureau_credito,valor_credito_vencido,descartar,usada na agregação,vira: valor_credito_vencido_bur_soma (voltou por decisão do usuário)
+bureau_credito,tipo_credito,manter,usada na agregação,"vira: cartao_bur_soma, consumo_bur_soma"
+bureau_credito,dias_desde_atualizacao_credito,descartar,usada na agregação,vira: dias_desde_atualizacao_credito_bur_max (voltou por decisão do usuário)
+bureau_credito,valor_anuidade,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,tipo_contrato,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,valor_anuidade,manter,usada na agregação,vira: valor_anuidade_ant_media
+aplicacoes_anteriores,valor_aplicacao,manter,usada na agregação,vira: valor_aplicacao_ant_media
+aplicacoes_anteriores,valor_emprestimo,descartar,saiu,Etapa 1 (redundante): |r|=0.976 com valor_aplicacao
+aplicacoes_anteriores,valor_entrada,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,preco_bens,descartar,saiu,Etapa 1 (redundante): |r|=0.993 com valor_emprestimo
+aplicacoes_anteriores,dia_semana_inicio_processo,manter,saiu,"descreve o processo, não o cliente (decisão do usuário)"
+aplicacoes_anteriores,hora_inicio_processo_appr,manter,saiu,"descreve o processo, não o cliente (decisão do usuário)"
+aplicacoes_anteriores,flag_ultima_aplicacao_por_contrato,descartar,saiu,critério na base agregada: ultima_por_contrato_ant_soma (|r|=0.998 com id_aplicacao_anterior_ant_qtd)
+aplicacoes_anteriores,flag_ultima_aplicacao_dia,descartar,saiu,critério na base agregada: flag_ultima_aplicacao_dia_ant_soma (|r|=0.999 com ultima_por_contrato_ant_soma)
+aplicacoes_anteriores,taxa_entrada,manter,usada na agregação,vira: taxa_entrada_ant_media
+aplicacoes_anteriores,taxa_juros_primaria,discutir,saiu,"99,66% nulos (decisão do usuário)"
+aplicacoes_anteriores,taxa_juros_privilegiada,discutir,saiu,"99,66% nulos (decisão do usuário)"
+aplicacoes_anteriores,proposito_emprestimo_cash,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,status_contrato,manter,usada na agregação,"vira: aprovado_ant_pct, recusado_ant_pct"
+aplicacoes_anteriores,dias_ate_decisao,manter,usada na agregação,vira: dias_ate_decisao_ant_max
+aplicacoes_anteriores,tipo_pagamento,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,codigo_motivo_rejeicao,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,tipo_acompanhante,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,tipo_cliente,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,categoria_bens,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,portafolio,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,tipo_produto,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,tipo_canal,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,area_loja_vendedor,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,industria_vendedor,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,qtd_pagamentos,manter,usada na agregação,vira: qtd_pagamentos_ant_media
+aplicacoes_anteriores,grupo_rendimento,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,combinacao_produto,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,dias_ate_primeiro_saque,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,dias_ate_primeira_parcela_vencida,manter,usada na agregação,"vira: duracao_contrato_ant_media, duracao_contrato_ant_max"
+aplicacoes_anteriores,dias_ultima_parcela_vencida_v1,manter,usada na agregação,"vira: termino_vs_previsto_ant_media, termino_vs_previsto_ant_max"
+aplicacoes_anteriores,dias_ate_ultima_parcela_vencida,manter,usada na agregação,"vira: termino_vs_previsto_ant_media, termino_vs_previsto_ant_max"
+aplicacoes_anteriores,dias_ate_termino,manter,usada na agregação,"vira: duracao_contrato_ant_media, duracao_contrato_ant_max"
+aplicacoes_anteriores,flag_seguro_aprovacao,manter,saiu,não agregada nesta etapa
+saldo_bureau_mensal,mes_relativo,manter,usada na agregação,vira: mes_relativo_sbm_qtd_bur_media
+saldo_bureau_mensal,status_balance,manter,usada na agregação,"vira: status_atraso_sbm_pct_bur_media, pior_status_sbm_max_bur_media"
+pagamentos,numero_versao_parcela,manter,usada na agregação,"vira: atraso_parcela_pag_media_ant_media, atraso_parcela_pag_media_ant_max, atraso_parcela_pag_max_ant_media, atraso_parcela_pag_max_ant_max"
+pagamentos,numero_parcela,manter,usada na agregação,"vira: atraso_parcela_pag_media_ant_media, atraso_parcela_pag_media_ant_max, atraso_parcela_pag_max_ant_media, atraso_parcela_pag_max_ant_max"
+pagamentos,dias_parcela,manter,usada na agregação,"vira: atraso_parcela_pag_media_ant_media, atraso_parcela_pag_media_ant_max, atraso_parcela_pag_max_ant_media, atraso_parcela_pag_max_ant_max, parcela_atrasada_pag_media_ant_media, parcela_atrasada_pag_media_ant_max"
+pagamentos,dias_entrada_pagamento,manter,usada na agregação,"vira: atraso_parcela_pag_media_ant_media, atraso_parcela_pag_media_ant_max, atraso_parcela_pag_max_ant_media, atraso_parcela_pag_max_ant_max, parcela_atrasada_pag_media_ant_media, parcela_atrasada_pag_media_ant_max (voltou por decisão do usuário)"
+pagamentos,valor_parcela_esperado,manter,usada na agregação,"vira: falta_pagar_pag_soma_ant_media, falta_pagar_pag_soma_ant_max"
+pagamentos,valor_pagamento_real,manter,usada na agregação,"vira: falta_pagar_pag_soma_ant_media, falta_pagar_pag_soma_ant_max"
+pos,mes_relativo,manter,usada na agregação,"vira: mes_relativo_pos_qtd_ant_media, mes_relativo_pos_qtd_ant_max"
+pos,qtd_parcelas,manter,saiu,não agregada nesta etapa
+pos,qtd_parcelas_futuras,manter,usada na agregação,"vira: qtd_parcelas_futuras_pos_recente_ant_media, qtd_parcelas_futuras_pos_recente_ant_max"
+pos,status_contrato,manter,saiu,não agregada nesta etapa
+pos,dias_atraso_principal,manter,usada na agregação,"vira: dias_atraso_principal_pos_max_ant_media, dias_atraso_principal_pos_max_ant_max, mes_atrasado_pos_pct_ant_media, mes_atrasado_pos_pct_ant_max"
+pos,dias_atraso_definido,manter,usada na agregação,"vira: dias_atraso_definido_pos_max_ant_media, dias_atraso_definido_pos_max_ant_max"
+cartao,mes_relativo,manter,saiu,não agregada nesta etapa
+cartao,valor_saldo,manter,usada na agregação,vira: utilizacao_car_media_ant_media
+cartao,limite_credito_atual,manter,usada na agregação,vira: utilizacao_car_media_ant_media
+cartao,valor_saques_caixa_mes,manter,saiu,não agregada nesta etapa
+cartao,valor_saques_mes,manter,usada na agregação,vira: valor_saques_mes_car_media_ant_media
+cartao,valor_saques_outros_mes,manter,saiu,não agregada nesta etapa
+cartao,valor_saques_pos_mes,manter,saiu,não agregada nesta etapa
+cartao,valor_pagamento_minimo,manter,usada na agregação,vira: pago_minimo_car_media_ant_media
+cartao,valor_pagamento_mes,descartar,saiu,Etapa 1 (redundante): |r|=0.995 com valor_pagamento_total_mes
+cartao,valor_pagamento_total_mes,manter,usada na agregação,vira: pago_minimo_car_media_ant_media
+cartao,valor_principal_recebivel,descartar,saiu,Etapa 1 (redundante): |r|=1.000 com valor_saldo
+cartao,valor_recebivel,descartar,saiu,Etapa 1 (redundante): |r|=1.000 com valor_principal_recebivel
+cartao,valor_total_recebivel,descartar,saiu,Etapa 1 (redundante): |r|=1.000 com valor_recebivel
+cartao,qtd_saques_caixa_mes,manter,saiu,não agregada nesta etapa
+cartao,qtd_saques_mes,manter,saiu,não agregada nesta etapa
+cartao,qtd_saques_outros_mes,manter,saiu,não agregada nesta etapa
+cartao,qtd_saques_pos_mes,descartar,saiu,Etapa 1 (redundante): |r|=0.953 com qtd_saques_mes
+cartao,qtd_parcelas_vencidas_acumulada,manter,usada na agregação,vira: qtd_parcelas_vencidas_acumulada_car_max_ant_media
+cartao,status_contrato,manter,saiu,não agregada nesta etapa
+cartao,dias_atraso_principal,manter,usada na agregação,vira: dias_atraso_principal_car_max_ant_media
+cartao,dias_atraso_definido,manter,saiu,não agregada nesta etapa

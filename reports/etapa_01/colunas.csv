@@ -1,0 +1,206 @@
+tabela,coluna,tipo,principal,pct_nulos,pct_moda,mais_correlacionada,r_abs,criterios,decisao,motivo
+aplicacao_treino,tipo_contrato,categorica,False,0.0,90.48,,,,manter,
+aplicacao_treino,genero,categorica,False,0.0,65.83,,,,manter,
+aplicacao_treino,possui_carro,categorica,False,0.0,65.99,,,,manter,
+aplicacao_treino,possui_imovel,categorica,False,0.0,69.37,,,,manter,
+aplicacao_treino,qtd_filhos,numerica,False,0.0,70.04,qtd_membros_familia,0.879,,manter,
+aplicacao_treino,renda_total,numerica,False,0.0,11.63,valor_anuidade,0.192,,manter,
+aplicacao_treino,valor_emprestimo,numerica,False,0.0,3.16,preco_bens,0.987,,manter,
+aplicacao_treino,valor_anuidade,numerica,False,0.0,2.08,preco_bens,0.775,,manter,
+aplicacao_treino,preco_bens,numerica,False,0.09,8.46,valor_emprestimo,0.987,redundante,descartar,|r|=0.987 com valor_emprestimo
+aplicacao_treino,tipo_acompanhante,categorica,False,0.42,80.82,,,,manter,
+aplicacao_treino,tipo_renda,categorica,False,0.0,51.63,,,,manter,
+aplicacao_treino,tipo_educacao,categorica,False,0.0,71.02,,,,manter,
+aplicacao_treino,estado_civil,categorica,False,0.0,63.88,,,,manter,
+aplicacao_treino,tipo_moradia,categorica,False,0.0,88.73,,,,manter,
+aplicacao_treino,populacao_relativa_regiao,numerica,False,0.0,5.34,rating_regiao_cliente,0.533,,manter,
+aplicacao_treino,dias_desde_nascimento,numerica,False,0.0,0.01,tem_telefone_trabalho,0.62,,manter,
+aplicacao_treino,dias_desde_emprego_atual,numerica,False,0.0,18.01,dias_desde_nascimento,0.352,,manter,
+aplicacao_treino,dias_desde_registro_cliente,numerica,False,0.0,0.04,dias_desde_nascimento,0.332,,manter,
+aplicacao_treino,dias_desde_publicacao_id,numerica,False,0.0,0.05,tem_telefone_trabalho,0.274,,manter,
+aplicacao_treino,idade_carro,numerica,False,65.99,65.99,renda_total,0.117,,manter,
+aplicacao_treino,tem_telefone_celular,numerica,False,0.0,100.0,flag_documento_18,0.02,quase_constante,descartar,valor mais frequente em 100.00%
+aplicacao_treino,tem_telefone_trabalho,numerica,False,0.0,81.99,dias_desde_nascimento,0.62,,manter,
+aplicacao_treino,flag_telefone_trabalho,numerica,False,0.0,80.06,tem_telefone_residencial,0.293,,manter,
+aplicacao_treino,flag_contato_celular,numerica,False,0.0,99.81,flag_documento_14,0.073,quase_constante,descartar,valor mais frequente em 99.81%
+aplicacao_treino,tem_telefone_residencial,numerica,False,0.0,71.89,flag_telefone_trabalho,0.293,,manter,
+aplicacao_treino,tem_email,numerica,False,0.0,94.33,dias_desde_nascimento,0.088,,manter,
+aplicacao_treino,tipo_ocupacao,categorica,False,31.35,31.35,,,,manter,
+aplicacao_treino,qtd_membros_familia,numerica,False,0.0,51.5,qtd_filhos,0.879,,manter,
+aplicacao_treino,rating_regiao_cliente,numerica,False,0.0,73.81,rating_regiao_cliente_com_cidade,0.951,,manter,
+aplicacao_treino,rating_regiao_cliente_com_cidade,numerica,False,0.0,74.63,rating_regiao_cliente,0.951,redundante,descartar,|r|=0.951 com rating_regiao_cliente
+aplicacao_treino,dia_semana_inicio_processo,categorica,False,0.0,17.53,,,,manter,
+aplicacao_treino,hora_inicio_processo_appr,numerica,False,0.0,12.27,rating_regiao_cliente,0.286,,manter,
+aplicacao_treino,regiao_registro_diferente_moradia,numerica,False,0.0,98.49,regiao_registro_diferente_trabalho,0.451,,manter,
+aplicacao_treino,regiao_registro_diferente_trabalho,numerica,False,0.0,94.92,regiao_moradia_diferente_trabalho,0.861,,manter,
+aplicacao_treino,regiao_moradia_diferente_trabalho,numerica,False,0.0,95.93,regiao_registro_diferente_trabalho,0.861,,manter,
+aplicacao_treino,cidade_registro_diferente_moradia,numerica,False,0.0,92.18,cidade_registro_diferente_trabalho,0.44,,manter,
+aplicacao_treino,cidade_registro_diferente_trabalho,numerica,False,0.0,76.95,cidade_moradia_diferente_trabalho,0.826,,manter,
+aplicacao_treino,cidade_moradia_diferente_trabalho,numerica,False,0.0,82.04,cidade_registro_diferente_trabalho,0.826,,manter,
+aplicacao_treino,tipo_organizacao,categorica,False,0.0,22.11,,,,manter,
+aplicacao_treino,score_externo_1,numerica,False,56.38,56.38,dias_desde_nascimento,0.601,,manter,
+aplicacao_treino,score_externo_2,numerica,False,0.21,0.23,rating_regiao_cliente,0.293,,manter,
+aplicacao_treino,score_externo_3,numerica,False,19.83,19.83,dias_desde_nascimento,0.205,,manter,
+aplicacao_treino,media_apartamentos_regiao,numerica,False,50.75,50.75,media_apartamentos_medi,0.995,,manter,
+aplicacao_treino,media_area_porao,numerica,False,58.52,58.52,media_area_porao_medi,0.994,,manter,
+aplicacao_treino,media_anos_exploracao_inicio,numerica,False,48.78,48.78,media_anos_exploracao_inicio_medi,0.994,,manter,
+aplicacao_treino,media_anos_construcao,numerica,False,66.5,66.5,media_anos_construcao_medi,0.998,,manter,
+aplicacao_treino,media_area_comum,numerica,False,69.87,69.87,media_area_comum_medi,0.996,,manter,
+aplicacao_treino,media_elevadores,numerica,False,53.3,53.3,media_elevadores_medi,0.996,,manter,
+aplicacao_treino,media_entradas,numerica,False,50.35,50.35,media_entradas_medi,0.997,,manter,
+aplicacao_treino,media_andares_maximo,numerica,False,49.76,49.76,media_andares_maximo_medi,0.997,,manter,
+aplicacao_treino,media_andares_minimo,numerica,False,67.85,67.85,media_andares_minimo_medi,0.997,,manter,
+aplicacao_treino,media_area_terreno,numerica,False,59.38,59.38,media_area_terreno_medi,0.992,,manter,
+aplicacao_treino,media_apartamentos_habitaveis,numerica,False,68.35,68.35,media_apartamentos_habitaveis_medi,0.994,,manter,
+aplicacao_treino,media_area_habitavel,numerica,False,50.19,50.19,media_area_habitavel_medi,0.996,,manter,
+aplicacao_treino,media_apartamentos_nao_habitaveis,numerica,False,69.43,69.43,media_apartamentos_nao_habitaveis_medi,0.991,,manter,
+aplicacao_treino,media_area_nao_habitavel,numerica,False,55.18,55.18,media_area_nao_habitavel_medi,0.99,,manter,
+aplicacao_treino,moda_apartamentos,numerica,False,50.75,50.75,media_apartamentos_medi,0.977,redundante,descartar,|r|=0.973 com media_apartamentos_regiao
+aplicacao_treino,moda_area_porao,numerica,False,58.52,58.52,media_area_porao_medi,0.978,redundante,descartar,|r|=0.973 com media_area_porao
+aplicacao_treino,moda_anos_exploracao_inicio,numerica,False,48.78,48.78,media_anos_exploracao_inicio,0.972,redundante,descartar,|r|=0.972 com media_anos_exploracao_inicio
+aplicacao_treino,moda_anos_construcao,numerica,False,66.5,66.5,media_anos_construcao_medi,0.989,redundante,descartar,|r|=0.989 com media_anos_construcao
+aplicacao_treino,moda_area_comum,numerica,False,69.87,69.87,media_area_comum_medi,0.98,redundante,descartar,|r|=0.977 com media_area_comum
+aplicacao_treino,moda_elevadores,numerica,False,53.3,53.3,media_elevadores_medi,0.983,redundante,descartar,|r|=0.979 com media_elevadores
+aplicacao_treino,moda_entradas,numerica,False,50.35,50.35,media_entradas_medi,0.981,redundante,descartar,|r|=0.978 com media_entradas
+aplicacao_treino,moda_andares_maximo,numerica,False,49.76,49.76,media_andares_maximo_medi,0.988,redundante,descartar,|r|=0.986 com media_andares_maximo
+aplicacao_treino,moda_andares_minimo,numerica,False,67.85,67.85,media_andares_minimo_medi,0.988,redundante,descartar,|r|=0.986 com media_andares_minimo
+aplicacao_treino,moda_area_terreno,numerica,False,59.38,59.38,media_area_terreno_medi,0.981,redundante,descartar,|r|=0.974 com media_area_terreno
+aplicacao_treino,moda_apartamentos_habitaveis,numerica,False,68.35,68.35,media_apartamentos_habitaveis_medi,0.976,redundante,descartar,|r|=0.970 com media_apartamentos_habitaveis
+aplicacao_treino,moda_area_habitavel,numerica,False,50.19,50.19,media_area_habitavel_medi,0.975,redundante,descartar,|r|=0.972 com media_area_habitavel
+aplicacao_treino,moda_apartamentos_nao_habitaveis,numerica,False,69.43,69.43,media_apartamentos_nao_habitaveis_medi,0.979,redundante,descartar,|r|=0.969 com media_apartamentos_nao_habitaveis
+aplicacao_treino,moda_area_nao_habitavel,numerica,False,55.18,55.18,media_area_nao_habitavel_medi,0.976,redundante,descartar,|r|=0.966 com media_area_nao_habitavel
+aplicacao_treino,media_apartamentos_medi,numerica,False,50.75,50.75,media_apartamentos_regiao,0.995,redundante,descartar,|r|=0.977 com moda_apartamentos
+aplicacao_treino,media_area_porao_medi,numerica,False,58.52,58.52,media_area_porao,0.994,redundante,descartar,|r|=0.978 com moda_area_porao
+aplicacao_treino,media_anos_exploracao_inicio_medi,numerica,False,48.78,48.78,media_anos_exploracao_inicio,0.994,redundante,descartar,|r|=0.964 com moda_anos_exploracao_inicio
+aplicacao_treino,media_anos_construcao_medi,numerica,False,66.5,66.5,media_anos_construcao,0.998,redundante,descartar,|r|=0.989 com moda_anos_construcao
+aplicacao_treino,media_area_comum_medi,numerica,False,69.87,69.87,media_area_comum,0.996,redundante,descartar,|r|=0.980 com moda_area_comum
+aplicacao_treino,media_elevadores_medi,numerica,False,53.3,53.3,media_elevadores,0.996,redundante,descartar,|r|=0.983 com moda_elevadores
+aplicacao_treino,media_entradas_medi,numerica,False,50.35,50.35,media_entradas,0.997,redundante,descartar,|r|=0.981 com moda_entradas
+aplicacao_treino,media_andares_maximo_medi,numerica,False,49.76,49.76,media_andares_maximo,0.997,redundante,descartar,|r|=0.988 com moda_andares_maximo
+aplicacao_treino,media_andares_minimo_medi,numerica,False,67.85,67.85,media_andares_minimo,0.997,redundante,descartar,|r|=0.988 com moda_andares_minimo
+aplicacao_treino,media_area_terreno_medi,numerica,False,59.38,59.38,media_area_terreno,0.992,redundante,descartar,|r|=0.981 com moda_area_terreno
+aplicacao_treino,media_apartamentos_habitaveis_medi,numerica,False,68.35,68.35,media_apartamentos_habitaveis,0.994,redundante,descartar,|r|=0.976 com moda_apartamentos_habitaveis
+aplicacao_treino,media_area_habitavel_medi,numerica,False,50.19,50.19,media_area_habitavel,0.996,redundante,descartar,|r|=0.975 com moda_area_habitavel
+aplicacao_treino,media_apartamentos_nao_habitaveis_medi,numerica,False,69.43,69.43,media_apartamentos_nao_habitaveis,0.991,redundante,descartar,|r|=0.979 com moda_apartamentos_nao_habitaveis
+aplicacao_treino,media_area_nao_habitavel_medi,numerica,False,55.18,55.18,media_area_nao_habitavel,0.99,redundante,descartar,|r|=0.976 com moda_area_nao_habitavel
+aplicacao_treino,moda_fundo_reparacao,categorica,False,68.39,68.39,,,,manter,
+aplicacao_treino,moda_tipo_casa,categorica,False,50.18,50.18,,,,manter,
+aplicacao_treino,moda_area_total,numerica,False,48.27,48.27,media_area_habitavel,0.925,,manter,
+aplicacao_treino,moda_material_paredes,categorica,False,50.84,50.84,,,,manter,
+aplicacao_treino,moda_estado_emergencia,categorica,False,47.4,51.84,,,,manter,
+aplicacao_treino,qtd_observados_circulo_social_30dias,numerica,False,0.33,53.3,qtd_observados_circulo_social_60dias,0.998,,manter,
+aplicacao_treino,qtd_atraso_circulo_social_30dias,numerica,False,0.33,88.23,qtd_atraso_circulo_social_60dias,0.861,,manter,
+aplicacao_treino,qtd_observados_circulo_social_60dias,numerica,False,0.33,53.55,qtd_observados_circulo_social_30dias,0.998,redundante,descartar,|r|=0.998 com qtd_observados_circulo_social_30dias
+aplicacao_treino,qtd_atraso_circulo_social_60dias,numerica,False,0.33,91.29,qtd_atraso_circulo_social_30dias,0.861,,manter,
+aplicacao_treino,dias_desde_ultima_mudanca_telefone,numerica,False,0.0,12.25,score_externo_2,0.196,,manter,
+aplicacao_treino,flag_documento_2,numerica,False,0.0,100.0,preco_bens,0.011,quase_constante,descartar,valor mais frequente em 100.00%
+aplicacao_treino,flag_documento_3,numerica,False,0.0,71.0,flag_documento_6,0.486,,manter,
+aplicacao_treino,flag_documento_4,numerica,False,0.0,99.99,moda_apartamentos_nao_habitaveis,0.027,quase_constante,descartar,valor mais frequente em 99.99%
+aplicacao_treino,flag_documento_5,numerica,False,0.0,98.49,flag_documento_3,0.194,,manter,
+aplicacao_treino,flag_documento_6,numerica,False,0.0,91.19,tem_telefone_trabalho,0.598,,manter,
+aplicacao_treino,flag_documento_7,numerica,False,0.0,99.98,flag_documento_3,0.022,quase_constante,descartar,valor mais frequente em 99.98%
+aplicacao_treino,flag_documento_8,numerica,False,0.0,91.86,flag_documento_3,0.466,,manter,
+aplicacao_treino,flag_documento_9,numerica,False,0.0,99.61,flag_documento_3,0.098,quase_constante,descartar,valor mais frequente em 99.61%
+aplicacao_treino,flag_documento_10,numerica,False,0.0,100.0,flag_documento_3,0.007,quase_constante,descartar,valor mais frequente em 100.00%
+aplicacao_treino,flag_documento_11,numerica,False,0.0,99.61,flag_telefone_trabalho,0.123,quase_constante,descartar,valor mais frequente em 99.61%
+aplicacao_treino,flag_documento_12,numerica,False,0.0,100.0,qtd_solicitacoes_bureau_hora,0.016,quase_constante,descartar,valor mais frequente em 100.00%
+aplicacao_treino,flag_documento_13,numerica,False,0.0,99.65,flag_documento_8,0.077,quase_constante,descartar,valor mais frequente em 99.65%
+aplicacao_treino,flag_documento_14,numerica,False,0.0,99.71,flag_contato_celular,0.073,quase_constante,descartar,valor mais frequente em 99.71%
+aplicacao_treino,flag_documento_15,numerica,False,0.0,99.88,idade_carro,0.039,quase_constante,descartar,valor mais frequente em 99.88%
+aplicacao_treino,flag_documento_16,numerica,False,0.0,99.01,flag_documento_20,0.082,quase_constante,descartar,valor mais frequente em 99.01%
+aplicacao_treino,flag_documento_17,numerica,False,0.0,99.97,flag_documento_20,0.026,quase_constante,descartar,valor mais frequente em 99.97%
+aplicacao_treino,flag_documento_18,numerica,False,0.0,99.19,flag_documento_20,0.082,quase_constante,descartar,valor mais frequente em 99.19%
+aplicacao_treino,flag_documento_19,numerica,False,0.0,99.94,flag_documento_20,0.035,quase_constante,descartar,valor mais frequente em 99.94%
+aplicacao_treino,flag_documento_20,numerica,False,0.0,99.95,flag_documento_16,0.082,quase_constante,descartar,valor mais frequente em 99.95%
+aplicacao_treino,flag_documento_21,numerica,False,0.0,99.97,dias_desde_nascimento,0.027,quase_constante,descartar,valor mais frequente em 99.97%
+aplicacao_treino,qtd_solicitacoes_bureau_hora,numerica,False,13.5,85.97,qtd_solicitacoes_bureau_dia,0.23,,manter,
+aplicacao_treino,qtd_solicitacoes_bureau_dia,numerica,False,13.5,86.01,qtd_solicitacoes_bureau_hora,0.23,,manter,
+aplicacao_treino,qtd_solicitacoes_bureau_semana,numerica,False,13.5,83.72,qtd_solicitacoes_bureau_dia,0.217,,manter,
+aplicacao_treino,qtd_solicitacoes_bureau_mes,numerica,False,13.5,72.27,populacao_relativa_regiao,0.079,,manter,
+aplicacao_treino,qtd_solicitacoes_bureau_trimestre,numerica,False,13.5,70.05,qtd_solicitacoes_bureau_ano,0.076,,manter,
+aplicacao_treino,qtd_solicitacoes_bureau_ano,numerica,False,13.5,23.35,dias_desde_ultima_mudanca_telefone,0.113,,manter,
+bureau_credito,status_credito,categorica,True,0.0,62.63,,,,manter,
+bureau_credito,moeda_credito,categorica,False,0.0,99.92,,,quase_constante,descartar,valor mais frequente em 99.92%
+bureau_credito,dias_desde_credito,numerica,False,0.0,0.08,dias_ate_data_final_real,0.875,,manter,
+bureau_credito,dias_vencido,numerica,True,0.0,99.75,valor_credito_vencido,0.096,quase_constante,discutir,valor mais frequente em 99.75%
+bureau_credito,dias_ate_fim_credito,numerica,False,6.08,6.08,dias_ate_data_final_real,0.255,,manter,
+bureau_credito,dias_ate_data_final_real,numerica,False,37.17,37.17,dias_desde_credito,0.875,,manter,
+bureau_credito,valor_maximo_credito_vencido,numerica,False,64.73,64.73,valor_credito_total,0.085,,manter,
+bureau_credito,qtd_creditos_prorrogados,numerica,False,0.0,99.4,dias_ate_fim_credito,0.122,quase_constante,descartar,valor mais frequente em 99.40%
+bureau_credito,valor_credito_total,numerica,True,0.0,3.82,valor_credito_divida,0.668,,manter,
+bureau_credito,valor_credito_divida,numerica,False,15.22,59.01,valor_credito_total,0.668,,manter,
+bureau_credito,valor_credito_limite,numerica,False,33.42,62.13,dias_ate_fim_credito,0.089,,manter,
+bureau_credito,valor_credito_vencido,numerica,False,0.0,99.75,dias_vencido,0.096,quase_constante,descartar,valor mais frequente em 99.75%
+bureau_credito,tipo_credito,categorica,True,0.0,72.99,,,,manter,
+bureau_credito,dias_desde_atualizacao_credito,numerica,False,0.0,1.07,dias_ate_data_final_real,0.745,vazamento,descartar,17 valores > 0 (evento depois do dia 0)
+bureau_credito,valor_anuidade,numerica,False,77.12,77.12,valor_credito_total,0.052,,manter,
+aplicacoes_anteriores,tipo_contrato,categorica,False,0.0,44.33,,,,manter,
+aplicacoes_anteriores,valor_anuidade,numerica,False,21.73,21.73,preco_bens,0.822,,manter,
+aplicacoes_anteriores,valor_aplicacao,numerica,True,0.0,23.01,preco_bens,1.0,,manter,
+aplicacoes_anteriores,valor_emprestimo,numerica,False,0.0,19.56,preco_bens,0.993,redundante,descartar,|r|=0.976 com valor_aplicacao
+aplicacoes_anteriores,valor_entrada,numerica,False,53.02,53.02,dias_ate_primeiro_saque,0.548,,manter,
+aplicacoes_anteriores,preco_bens,numerica,False,22.6,22.6,valor_aplicacao,1.0,redundante,descartar,|r|=0.993 com valor_emprestimo
+aplicacoes_anteriores,dia_semana_inicio_processo,categorica,False,0.0,15.25,,,,manter,
+aplicacoes_anteriores,hora_inicio_processo_appr,numerica,False,0.0,11.55,flag_seguro_aprovacao,0.117,,manter,
+aplicacoes_anteriores,flag_ultima_aplicacao_por_contrato,categorica,False,0.0,99.48,,,quase_constante,descartar,valor mais frequente em 99.48%
+aplicacoes_anteriores,flag_ultima_aplicacao_dia,numerica,False,0.0,99.64,qtd_pagamentos,0.063,quase_constante,descartar,valor mais frequente em 99.64%
+aplicacoes_anteriores,taxa_entrada,numerica,False,53.02,53.02,dias_ate_primeiro_saque,0.684,,manter,
+aplicacoes_anteriores,taxa_juros_primaria,numerica,True,99.66,99.66,flag_seguro_aprovacao,0.283,muitos_nulos,discutir,99.7% nulos
+aplicacoes_anteriores,taxa_juros_privilegiada,numerica,False,99.66,99.66,dias_ate_primeira_parcela_vencida,0.709,muitos_nulos,discutir,99.7% nulos
+aplicacoes_anteriores,proposito_emprestimo_cash,categorica,False,0.0,55.67,,,,manter,
+aplicacoes_anteriores,status_contrato,categorica,True,0.0,62.68,,,,manter,
+aplicacoes_anteriores,dias_ate_decisao,numerica,False,0.0,0.15,dias_ate_primeira_parcela_vencida,0.999,,manter,
+aplicacoes_anteriores,tipo_pagamento,categorica,False,0.0,62.44,,,,manter,
+aplicacoes_anteriores,codigo_motivo_rejeicao,categorica,False,0.0,81.03,,,,manter,
+aplicacoes_anteriores,tipo_acompanhante,categorica,False,49.14,49.14,,,,manter,
+aplicacoes_anteriores,tipo_cliente,categorica,False,0.0,73.4,,,,manter,
+aplicacoes_anteriores,categoria_bens,categorica,False,0.0,56.39,,,,manter,
+aplicacoes_anteriores,portafolio,categorica,False,0.0,41.91,,,,manter,
+aplicacoes_anteriores,tipo_produto,categorica,False,0.0,63.67,,,,manter,
+aplicacoes_anteriores,tipo_canal,categorica,True,0.0,42.47,,,,manter,
+aplicacoes_anteriores,area_loja_vendedor,numerica,False,0.0,45.03,taxa_juros_primaria,0.17,,manter,
+aplicacoes_anteriores,industria_vendedor,categorica,False,0.0,50.6,,,,manter,
+aplicacoes_anteriores,qtd_pagamentos,numerica,False,21.73,21.73,valor_aplicacao,0.683,,manter,
+aplicacoes_anteriores,grupo_rendimento,categorica,False,0.0,30.36,,,,manter,
+aplicacoes_anteriores,combinacao_produto,categorica,False,0.02,16.63,,,,manter,
+aplicacoes_anteriores,dias_ate_primeiro_saque,numerica,False,39.69,56.52,dias_ate_primeira_parcela_vencida,1.0,,manter,
+aplicacoes_anteriores,dias_ate_primeira_parcela_vencida,numerica,False,39.69,39.69,dias_ate_primeiro_saque,1.0,,manter,
+aplicacoes_anteriores,dias_ultima_parcela_vencida_v1,numerica,False,39.69,39.69,dias_ate_ultima_parcela_vencida,0.958,,manter,
+aplicacoes_anteriores,dias_ate_ultima_parcela_vencida,numerica,False,39.69,39.69,dias_ate_termino,0.992,,manter,
+aplicacoes_anteriores,dias_ate_termino,numerica,False,39.69,39.69,dias_ate_ultima_parcela_vencida,0.992,,manter,
+aplicacoes_anteriores,flag_seguro_aprovacao,numerica,False,39.69,40.37,qtd_pagamentos,0.321,,manter,
+saldo_bureau_mensal,mes_relativo,numerica,False,0.0,2.38,,,,manter,
+saldo_bureau_mensal,status_balance,categorica,True,0.0,47.8,,,,manter,
+pagamentos,numero_versao_parcela,numerica,False,0.0,67.47,numero_parcela,0.28,,manter,
+pagamentos,numero_parcela,numerica,False,0.0,8.07,numero_versao_parcela,0.28,,manter,
+pagamentos,dias_parcela,numerica,False,0.0,0.09,dias_entrada_pagamento,1.0,,manter,
+pagamentos,dias_entrada_pagamento,numerica,True,0.02,0.11,dias_parcela,1.0,,manter,
+pagamentos,valor_parcela_esperado,numerica,True,0.0,1.55,valor_pagamento_real,0.937,,manter,
+pagamentos,valor_pagamento_real,numerica,True,0.02,1.52,valor_parcela_esperado,0.937,,manter,
+pos,mes_relativo,numerica,False,0.0,2.26,qtd_parcelas,0.326,,manter,
+pos,qtd_parcelas,numerica,True,0.26,25.17,qtd_parcelas_futuras,0.873,,manter,
+pos,qtd_parcelas_futuras,numerica,False,0.26,10.45,qtd_parcelas,0.873,,manter,
+pos,status_contrato,categorica,True,0.0,91.82,,,,manter,
+pos,dias_atraso_principal,numerica,True,0.0,97.6,qtd_parcelas_futuras,0.061,,manter,
+pos,dias_atraso_definido,numerica,False,0.0,98.89,dias_atraso_principal,0.023,,manter,
+cartao,mes_relativo,numerica,False,0.0,3.24,limite_credito_atual,0.217,,manter,
+cartao,valor_saldo,numerica,True,0.0,53.11,valor_recebivel,1.0,,manter,
+cartao,limite_credito_atual,numerica,True,0.0,15.04,valor_principal_recebivel,0.476,,manter,
+cartao,valor_saques_caixa_mes,numerica,False,22.13,65.3,valor_saques_mes,0.798,,manter,
+cartao,valor_saques_mes,numerica,False,0.0,81.23,valor_saques_caixa_mes,0.798,,manter,
+cartao,valor_saques_outros_mes,numerica,False,22.13,77.54,qtd_saques_outros_mes,0.611,,manter,
+cartao,valor_saques_pos_mes,numerica,False,22.13,69.08,valor_saques_mes,0.613,,manter,
+cartao,valor_pagamento_minimo,numerica,False,8.41,47.11,valor_total_recebivel,0.899,,manter,
+cartao,valor_pagamento_mes,numerica,False,22.89,22.89,valor_pagamento_total_mes,0.995,redundante,descartar,|r|=0.995 com valor_pagamento_total_mes
+cartao,valor_pagamento_total_mes,numerica,False,0.0,52.47,valor_pagamento_mes,0.995,,manter,
+cartao,valor_principal_recebivel,numerica,False,0.0,56.7,valor_recebivel,1.0,redundante,descartar,|r|=1.000 com valor_saldo
+cartao,valor_recebivel,numerica,False,0.0,52.64,valor_total_recebivel,1.0,redundante,descartar,|r|=1.000 com valor_principal_recebivel
+cartao,valor_total_recebivel,numerica,False,0.0,52.64,valor_recebivel,1.0,redundante,descartar,|r|=1.000 com valor_recebivel
+cartao,qtd_saques_caixa_mes,numerica,False,22.13,65.3,valor_saques_caixa_mes,0.734,,manter,
+cartao,qtd_saques_mes,numerica,False,0.0,81.44,qtd_saques_pos_mes,0.953,,manter,
+cartao,qtd_saques_outros_mes,numerica,False,22.13,77.54,valor_saques_outros_mes,0.611,,manter,
+cartao,qtd_saques_pos_mes,numerica,False,22.13,69.08,qtd_saques_mes,0.953,redundante,descartar,|r|=0.953 com qtd_saques_mes
+cartao,qtd_parcelas_vencidas_acumulada,numerica,False,8.41,17.46,limite_credito_atual,0.182,,manter,
+cartao,status_contrato,categorica,True,0.0,97.04,,,,manter,
+cartao,dias_atraso_principal,numerica,True,0.0,96.22,valor_pagamento_minimo,0.061,,manter,
+cartao,dias_atraso_definido,numerica,False,0.0,97.8,valor_total_recebivel,0.037,,manter,
