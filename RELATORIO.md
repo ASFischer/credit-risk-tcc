@@ -594,10 +594,68 @@ Optuna TPE (`seed=42`), ~100 tentativas, objetivo = AUC na validação com early
 Fora da busca: `scale_pos_weight`, `max_depth` (`num_leaves` já controla), `objective` e `metric`. Dado o gap do achado 1, as faixas de regularização (`min_child_samples`, `lambda_*`, `feature_fraction`) são as que mais importam.
 
 ### Perguntas para a Etapa 5
-1. **Restrição monotônica** em `score_externo_1..3` (PD cai quando o score sobe)? Deixa o score explicável para a política, com custo pequeno de AUC. **Em aberto:** decidir na Etapa 5, comparando o AUC com e sem a restrição.
+1. **Restrição monotônica** em `score_externo_1..3` (PD cai quando o score sobe)? Deixa o score explicável para a política, com custo pequeno de AUC. **Regra definida (decisão 40); o resultado sai na execução da Etapa 5.**
 2. **Tirar as 10 features sem utilidade?** **Resposta: sim, no script de features (Etapa 2), documentando o achado desta etapa (decisão 36).**
 3. **Risco dos homens subestimado:** tratar na política ou só registrar? **Resposta: só registrar (decisão 37).**
 4. **`.venv` de `credit-risk-dev`:** já existia; faltava instalar `requirements.txt` (agora instalado, com `lightgbm`). `optuna` entra na Etapa 5.
+
+## Etapa 5: Tuning, modelo final e leitura única do teste
+
+> **Situação (2026-12-10): código pronto, execução pendente.** A busca foi interrompida na 3ª tentativa para ser rodada em outra máquina; nenhum resultado desta etapa existe ainda e o **teste continua sem ser lido**.
+
+### Objetivo da etapa
+Reduzir o sobreajuste do baseline (gap treino − validação de **0,112**, achado 1 da Etapa 4), escolher o modelo final, compará-lo com o baseline e medir o desempenho no teste **uma única vez**.
+
+### Como funciona
+1. **Busca (Optuna):** 100 combinações dos 8 hiperparâmetros da Etapa 4. Cada tentativa treina um modelo com `learning_rate = 0,05` e é avaliada pelo AUC da validação. O Optuna usa as tentativas anteriores para sortear as próximas em regiões melhores (TPE).
+2. **Escolha:** diferença de AUC menor que 0,002 é ruído. Entre as tentativas empatadas com a melhor, vence a de **menor gap**, ou seja, a que decorou menos o treino.
+3. **Modelo final:** os parâmetros escolhidos com `learning_rate = 0,02` (passos menores, mais árvores), treinado duas vezes: livre e com **restrição monotônica** (a PD nunca sobe quando um score externo sobe). A restrição fica se custar menos de 0,002 de AUC.
+4. **Ensaio antes do teste:** o script do teste recarrega os modelos salvos e confere que o AUC de validação é o mesmo registrado. Só depois abre o `teste.parquet`.
+5. **Teste:** AUC, KS, calibração, decis e grupos do baseline e do final. As PDs ficam em `models/preds_teste.parquet` para a política não precisar ler o teste de novo.
+
+### Como rodar (em outra máquina)
+`data/` e `models/` não vão para o Git. Há dois jeitos de tê-los na outra máquina:
+
+- **Copiar (recomendado, mesma divisão e mesmo baseline):** `data/processed/treino.parquet`, `validacao.parquet`, `teste.parquet` e `models/lgbm_baseline.txt` (cerca de 54 MB), nas mesmas pastas.
+- **Gerar de novo:** pôr os CSVs em `data/raw/` e rodar `src.pipeline_etapa_01`, `02`, `03` e `04`, nessa ordem (eles reescrevem os CSVs das Etapas 1 a 4).
+
+Depois, no PowerShell, dentro da pasta do projeto (Python 3.12):
+```
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python -m pytest tests/
+.venv\Scripts\python -W ignore -m src.pipeline_etapa_05
+.venv\Scripts\python -m src.pipeline_etapa_05_teste
+.venv\Scripts\jupyter nbconvert --to notebook --execute --inplace notebooks/05_tuning_teste.ipynb
+```
+- O `pipeline_etapa_05` leva de 1h a 1h45 (estimativa da máquina original), imprime uma linha por tentativa e **não retoma se for interrompido**: recomeça do zero. O computador não pode suspender.
+- `-W ignore` só esconde o aviso de que o parâmetro `eval_set` do LightGBM vai mudar numa versão futura.
+- O `pipeline_etapa_05_teste` roda **uma vez**. Se `teste_metricas.csv` já existir, ele para sem abrir o teste. Não apagar o arquivo para rodar de novo, nem reajustar o modelo depois de ver o teste.
+- O notebook só pode ser executado depois dos dois pipelines.
+
+### O que é cada arquivo
+| Arquivo | Papel |
+|---|---|
+| `src/config.py` | ganhou `REPORTS_05`, `N_TENTATIVAS`, `LR_FINAL`, `MONOTONAS` e `RUIDO_AUC` |
+| `src/modelo.py` | ganhou `espaco(trial)`: o espaço de busca |
+| `src/pipeline_etapa_05.py` | busca → escolha → modelo final com e sem monotonia → comparação → diagnósticos (não lê o teste) |
+| `src/pipeline_etapa_05_teste.py` | a única leitura do teste |
+| `tests/test_avaliacao.py` | ganhou o teste do espaço de busca |
+| `notebooks/05_tuning_teste.ipynb` | histórico da busca, importância dos hiperparâmetros, AUC × gap, antes × depois, curva, features, validação × teste |
+| `models/lgbm_final.txt` | modelo adotado (gerado na execução) |
+| `reports/etapa_05/trials.csv`, `importancia_hiper.csv` | as 100 tentativas (com a escolhida) e o peso de cada hiperparâmetro |
+| `reports/etapa_05/metricas.csv` | baseline, final e final monotônico × treino e validação, com gap e qual foi adotado |
+| `reports/etapa_05/decis.csv`, `por_grupo.csv`, `curva.csv`, `importancia.csv` | diagnósticos na validação |
+| `reports/etapa_05/teste_metricas.csv`, `teste_decis.csv`, `teste_por_grupo.csv` | resultados do teste |
+
+### O que já foi conferido
+- 18 testes passando.
+- Ensaio dos dois pipelines de ponta a ponta numa pasta temporária, com 2 tentativas e a **validação no lugar do teste**, incluindo a guarda contra releitura.
+
+### Falta, depois de rodar
+Escrever aqui os resultados (busca, escolha, monotonia, baseline × final, teste), os achados e as perguntas para a política, e fechar a pergunta 1 da Etapa 4 (monotonia).
+
+---
 
 ---
 
@@ -846,3 +904,39 @@ Uma entrada por decisão, na ordem do pipeline.
 - Alternativas: ajustar faixas na política.
 - Motivo: `genero` não é feature do modelo.
 - Fonte: `reports/etapa_04/por_grupo.csv`.
+
+**38. Optuna TPE com 100 tentativas e desempate pelo gap** (2026-12-09, decisão do usuário)
+- Decisão: Optuna TPE (`seed=42`), 100 tentativas, objetivo = AUC na validação. Entre as tentativas a menos de 0,002 do melhor AUC, vence a de menor gap treino − validação.
+- Alternativas: ficar sempre com o maior AUC.
+- Motivo: uma diferença menor que 0,002 é ruído (erro-padrão ≈ 0,004), e o problema do baseline é o sobreajuste.
+- Fonte: `plans/etapa_05_tuning_teste.md`; documentação do Optuna (`TPESampler`).
+
+**39. `learning_rate` 0,02 no modelo final** (2026-12-09, decisão do usuário)
+- Decisão: busca com 0,05; modelo final com 0,02 e early stopping na validação.
+- Alternativas: 0,02 já na busca.
+- Motivo: a busca fica mais rápida, e o passo menor no final costuma generalizar um pouco melhor.
+- Fonte: documentação do LightGBM, "Parameters Tuning".
+
+**40. Restrição monotônica se custar menos de 0,002 de AUC** (2026-12-09, decisão do usuário)
+- Decisão: `monotone_constraints=-1` em `score_externo_1..3` (método `advanced`) é adotada se o AUC cair menos de 0,002.
+- Alternativas: nunca restringir; restringir sempre.
+- Motivo: para a política é explicável: score externo maior nunca aumenta a PD. Dentro do ruído, essa garantia vale mais.
+- Fonte: documentação do LightGBM, "Parameters" (`monotone_constraints`).
+
+**41. Calibração só medida** (2026-12-09, decisão do usuário)
+- Decisão: medir Brier, log loss e PD × taxa real por decil, sem calibrar.
+- Alternativas: Platt ou isotônica agora.
+- Motivo: o baseline já tem PD próxima da taxa real; calibrar, se preciso, fica para a política.
+- Fonte: `reports/etapa_04/decis.csv`.
+
+**42. Corte fica para a política; PDs do teste salvas** (2026-12-09, decisão do usuário)
+- Decisão: a Etapa 5 lê o teste sem corte e salva `models/preds_teste.parquet`.
+- Alternativas: escolher o corte agora.
+- Motivo: a política escolhe o corte na validação e só o confirma nesse arquivo, sem rodar o modelo no teste de novo.
+- Fonte: decisões 29 e 31.
+
+**43. Baseline também é medido no teste** (2026-12-09, decisão do usuário)
+- Decisão: baseline e modelo final entram na mesma leitura única.
+- Alternativas: medir só o final.
+- Motivo: o baseline já está congelado, então a leitura é honesta e mostra o ganho real do tuning. Se o ganho for menor que 0,002, o final continua adotado por ter gap menor, e isso entra como achado.
+- Fonte: `plans/etapa_05_tuning_teste.md`.

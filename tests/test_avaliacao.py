@@ -1,5 +1,6 @@
 """Testes de src/avaliacao.py e src/modelo.py com DataFrames inventados."""
 import numpy as np  # contas
+import optuna  # tentativa com valores fixos
 import pandas as pd  # tabelas
 
 from src import avaliacao, config, modelo  # funções testadas
@@ -28,3 +29,10 @@ def test_por_grupo_e_separar():
     assert g["n"].sum() == 10 and (g["auc"] == 1).all()  # perfeito em cada grupo
     X, y = modelo.separar(df)
     assert list(X.columns) == ["f"] and y.equals(df[config.ALVO])  # tira id, alvo, genero e estado_civil
+
+
+def test_espaco_de_busca():
+    valores = {"num_leaves": 31, "min_child_samples": 100, "feature_fraction": 0.5, "bagging_fraction": 0.8,
+               "lambda_l1": 0.1, "lambda_l2": 1.0, "cat_smooth": 10.0, "min_data_per_group": 100}  # tabela da decisão 34
+    p = modelo.espaco(optuna.trial.FixedTrial(valores))  # falha se faltar um nome ou o valor sair da faixa
+    assert p == {**valores, "bagging_freq": 1}

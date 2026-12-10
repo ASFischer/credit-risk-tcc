@@ -1,4 +1,4 @@
-"""Configurações das Etapas 1 a 4: caminhos, tabelas, chaves e listas de colunas decididas à mão."""
+"""Configurações das Etapas 1 a 5: caminhos, tabelas, chaves e listas de colunas decididas à mão."""
 from pathlib import Path  # caminhos que funcionam no Windows e no Linux
 
 RAIZ = Path(__file__).resolve().parents[1]  # pasta raiz do projeto
@@ -9,6 +9,7 @@ REPORTS = RAIZ / "reports" / "etapa_01"  # CSVs de saída da Etapa 1
 REPORTS_02 = RAIZ / "reports" / "etapa_02"  # CSVs de saída da Etapa 2
 REPORTS_03 = RAIZ / "reports" / "etapa_03"  # CSVs de saída da Etapa 3
 REPORTS_04 = RAIZ / "reports" / "etapa_04"  # CSVs de saída da Etapa 4
+REPORTS_05 = RAIZ / "reports" / "etapa_05"  # CSVs de saída da Etapa 5
 MODELOS = RAIZ / "models"  # modelos treinados salvos
 
 SENTINELA = 365243  # código usado no Home Credit para "data não existe" (≈ 1000 anos)
@@ -123,3 +124,9 @@ REMOVIDAS_ETAPA_04 = {
                                "regiao_registro_diferente_trabalho", "flag_documento_5", "possui_carro",
                                "regiao_registro_diferente_moradia", "flag_documento_8"]},
 }
+
+# ---- Etapa 5: tuning, modelo final e teste ----
+N_TENTATIVAS = 100  # tentativas do Optuna (decisão 38)
+LR_FINAL = 0.02  # learning_rate do modelo final; na busca fica o 0,05 de PARAMS_BASE (decisão 39)
+MONOTONAS = ["score_externo_1", "score_externo_2", "score_externo_3"]  # score maior -> PD nunca sobe (decisão 40)
+RUIDO_AUC = 0.002  # diferença de AUC menor que isto não conta (decisões 38 e 40)

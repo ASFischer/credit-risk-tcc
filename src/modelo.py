@@ -18,3 +18,18 @@ def treinar(treino, validacao, params):
     modelo.fit(X_tr, y_tr, eval_set=[(X_tr, y_tr), (X_va, y_va)],
                callbacks=[lgb.early_stopping(200, verbose=False), lgb.log_evaluation(0)])
     return modelo  # com best_iteration_
+
+
+def espaco(trial):
+    """Espaço de busca do Optuna (decisão 34): sorteia os 8 hiperparâmetros de uma tentativa."""
+    return {
+        "num_leaves": trial.suggest_int("num_leaves", 16, 256, log=True),  # tamanho de cada árvore
+        "min_child_samples": trial.suggest_int("min_child_samples", 50, 1000, log=True),  # mínimo de clientes por folha
+        "feature_fraction": trial.suggest_float("feature_fraction", 0.3, 0.9),  # fração das features por árvore
+        "bagging_fraction": trial.suggest_float("bagging_fraction", 0.6, 1.0),  # fração das linhas por árvore
+        "bagging_freq": 1,  # fixo: sem isto o bagging_fraction não tem efeito
+        "lambda_l1": trial.suggest_float("lambda_l1", 1e-3, 10, log=True),  # regularização L1
+        "lambda_l2": trial.suggest_float("lambda_l2", 1e-3, 100, log=True),  # regularização L2
+        "cat_smooth": trial.suggest_float("cat_smooth", 1, 100, log=True),  # suaviza categorias pequenas
+        "min_data_per_group": trial.suggest_int("min_data_per_group", 50, 500, log=True),  # mínimo por grupo de categorias
+    }
