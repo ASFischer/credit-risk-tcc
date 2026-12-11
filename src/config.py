@@ -1,4 +1,4 @@
-"""Configurações das Etapas 1 a 5: caminhos, tabelas, chaves e listas de colunas decididas à mão."""
+"""Configurações das Etapas 1 a 6: caminhos, tabelas, chaves, listas de colunas decididas à mão e a política."""
 from pathlib import Path  # caminhos que funcionam no Windows e no Linux
 
 RAIZ = Path(__file__).resolve().parents[1]  # pasta raiz do projeto
@@ -10,6 +10,7 @@ REPORTS_02 = RAIZ / "reports" / "etapa_02"  # CSVs de saída da Etapa 2
 REPORTS_03 = RAIZ / "reports" / "etapa_03"  # CSVs de saída da Etapa 3
 REPORTS_04 = RAIZ / "reports" / "etapa_04"  # CSVs de saída da Etapa 4
 REPORTS_05 = RAIZ / "reports" / "etapa_05"  # CSVs de saída da Etapa 5
+REPORTS_06 = RAIZ / "reports" / "etapa_06"  # CSVs de saída da Etapa 6
 MODELOS = RAIZ / "models"  # modelos treinados salvos
 
 SENTINELA = 365243  # código usado no Home Credit para "data não existe" (≈ 1000 anos)
@@ -130,3 +131,12 @@ N_TENTATIVAS = 100  # tentativas do Optuna (decisão 38)
 LR_FINAL = 0.02  # learning_rate do modelo final; na busca fica o 0,05 de PARAMS_BASE (decisão 39)
 MONOTONAS = ["score_externo_1", "score_externo_2", "score_externo_3"]  # score maior -> PD nunca sobe (decisão 40)
 RUIDO_AUC = 0.002  # diferença de AUC menor que isto não conta (decisões 38 e 40)
+
+# ---- Etapa 6: política de score (respostas do usuário em 2026-12-11) ----
+# Escala PDO: score = SCORE_BASE + PDO/ln(2) × ln(odds / ODDS_BASE), com odds = (1 − PD) / PD (bons por mau)
+SCORE_BASE = 600  # score de quem tem ODDS_BASE bons para 1 mau
+ODDS_BASE = 50  # 50 bons para 1 mau = PD de 1/51 ≈ 1,96%
+PDO = 20  # "points to double the odds": +20 pontos = chance de ser bom dobra
+# 5 faixas pela própria PD (opção B): A ≤ 3% < B ≤ 6% < C ≤ 12% < D ≤ 25% < E; fixos de antemão, não ajustados
+CORTES_PD = [0.03, 0.06, 0.12, 0.25]
+REGRA = {"A": "aprovar", "B": "aprovar", "C": "analisar", "D": "recusar", "E": "recusar"}  # faixa -> decisão

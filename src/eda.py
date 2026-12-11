@@ -100,3 +100,35 @@ def validar_colunas(df, nome):
                        "r_abs": None if r is None else round(r, 3), "criterios": "+".join(criterios),
                        "decisao": decisao, "motivo": "; ".join(motivos)})  # registra
     return pd.DataFrame(linhas)  # vira parte do colunas.csv
+
+# =====================================================================
+# PIPELINE DA ETAPA 1 (antes em src/pipeline_etapa_01.py)
+# Rodar: .venv\Scripts\python -m src.eda
+# =====================================================================
+# O if __name__ == "__main__" é obrigatório: testes e notebooks importam este módulo,
+# e sem a guarda o import rodaria o pipeline inteiro. Só roda com "python -m src.eda".
+if __name__ == "__main__":
+    from src.dados import converter_tudo, ler_tabela  # leitura dos dados (import só do pipeline)
+
+    config.REPORTS.mkdir(parents=True, exist_ok=True)  # cria reports/etapa_01 se não existir
+    converter_tudo().to_csv(config.REPORTS / "filtro.csv", index=False)  # CSV -> Parquet filtrado
+
+    resumos, unicidades, tempos, colunas = [], [], [], []  # acumuladores, uma tabela por vez
+    for nome, (_, chave) in config.TABELAS.items():  # percorre as 7 tabelas
+        df = ler_tabela(nome)  # carrega só esta tabela
+        resumos.append(resumo(df, nome))  # tamanho e nulos
+        unicidades.append(unicidade(df, nome, chave))  # chave declarada é única?
+        tempos += periodos(df, nome)  # colunas de tempo
+        colunas.append(validar_colunas(df, nome))  # manter/descartar/discutir
+        print(f"analisada: {nome}")  # acompanha no terminal
+        del df  # libera memória
+
+    chaves = [cobertura(ler_tabela(pai, [chave])[chave], ler_tabela(filho, [chave])[chave], pai, filho, chave)
+              for pai, filho, chave in config.LIGACOES]  # lê só a coluna de chave de cada lado
+
+    pd.DataFrame(resumos).to_csv(config.REPORTS / "resumo.csv", index=False)  # salva as saídas
+    pd.DataFrame(unicidades).to_csv(config.REPORTS / "unicidade.csv", index=False)
+    pd.DataFrame(chaves).to_csv(config.REPORTS / "chaves.csv", index=False)
+    pd.DataFrame(tempos).to_csv(config.REPORTS / "periodos.csv", index=False)
+    pd.concat(colunas).to_csv(config.REPORTS / "colunas.csv", index=False)
+    print("pronto: reports/etapa_01/")  # fim

@@ -14,7 +14,7 @@ Entender os 7 arquivos (tamanho, chaves, períodos), sem criar features nem unir
 ```
 .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python -m pytest tests/
-.venv\Scripts\python -m src.pipeline_etapa_01
+.venv\Scripts\python -m src.eda
 .venv\Scripts\jupyter nbconvert --to notebook --execute --inplace notebooks/01_entendimento_dados.ipynb
 ```
 O pipeline leva poucos minutos: converte os CSVs em Parquet filtrado (`data/interim/`) e grava 6 CSVs em `reports/etapa_01/`.
@@ -25,7 +25,7 @@ O pipeline leva poucos minutos: converte os CSVs em Parquet filtrado (`data/inte
 | `src/config.py` | caminhos, tabelas, chaves, colunas principais e a lista de eventos observados (feita à mão) |
 | `src/dados.py` | `converter_tudo()`: CSV → Parquet filtrado em cadeia; `ler_tabela()`: lê um Parquet |
 | `src/eda.py` | `resumo`, `unicidade`, `cobertura`, `periodos`, `validar_colunas` |
-| `src/pipeline_etapa_01.py` | roda tudo, uma tabela por vez |
+| `src/eda.py` (bloco `__main__`) | roda tudo, uma tabela por vez |
 | `tests/test_eda.py` | 1 teste por função, com DataFrames inventados de 3 linhas |
 | `notebooks/01_entendimento_dados.ipynb` | gráficos e conferências visuais |
 | `reports/etapa_01/filtro.csv` | linhas por tabela antes/depois do filtro |
@@ -190,13 +190,13 @@ Limpar as 7 tabelas, transformar o histórico (bureau e pedidos anteriores) em *
 
 Resultado: `data/processed/base_modelo.parquet`, com **307.511 clientes** (1 linha cada, `id_cliente` único) e **128 colunas**: `id_cliente`, `tem_atraso`, `genero` e `estado_civil` (as duas últimas só para a checagem de justiça) e **124 features**.
 
-> **Atualização da Etapa 4 (decisão 36):** o baseline achou 10 dessas 124 features sem utilidade e elas foram removidas **neste script** (`config.REMOVIDAS_ETAPA_04`, aplicada em `pipeline_etapa_02.py`; o motivo de cada uma está em `reports/etapa_02/features.csv`). A base final tem **118 colunas: 114 features** (as tabelas e contagens desta seção descrevem a base de 124, antes dessa remoção). As Etapas 2, 3 e 4 foram reexecutadas.
+> **Atualização da Etapa 4 (decisão 36):** o baseline achou 10 dessas 124 features sem utilidade e elas foram removidas **neste script** (`config.REMOVIDAS_ETAPA_04`, aplicada em `src/features.py`; o motivo de cada uma está em `reports/etapa_02/features.csv`). A base final tem **118 colunas: 114 features** (as tabelas e contagens desta seção descrevem a base de 124, antes dessa remoção). As Etapas 2, 3 e 4 foram reexecutadas.
 
 ### Como rodar
 ```
 .venv\Scripts\python -m pytest tests/
-.venv\Scripts\python -m src.pipeline_etapa_01
-.venv\Scripts\python -m src.pipeline_etapa_02
+.venv\Scripts\python -m src.eda
+.venv\Scripts\python -m src.features
 .venv\Scripts\jupyter nbconvert --to notebook --execute --inplace notebooks/02_tratamento_features.ipynb
 ```
 A Etapa 1 precisa rodar antes, porque a Etapa 2 lê `reports/etapa_01/colunas.csv` e os Parquets de `data/interim/`. A Etapa 2 leva poucos minutos e lê uma tabela por vez.
@@ -208,7 +208,7 @@ A Etapa 1 precisa rodar antes, porque a Etapa 2 lê `reports/etapa_01/colunas.cs
 | `src/eda.py` | `validar_colunas` agora deixa as datas fora do critério de redundância (decisão 8b) |
 | `src/tratamento.py` | `colunas_mantidas` (o que segue da Etapa 1), `limpar` (sentinela, XNA/XAP, category), `remover_atualizacao_futura` (17 linhas do bureau), `checar_eventos` (nenhum evento observado > 0) |
 | `src/features.py` | razões do treino, uma função de agregação por tabela, `montar_base` e a descrição de cada feature |
-| `src/pipeline_etapa_02.py` | roda tudo: lê → limpa → agrega → junta → valida → salva |
+| `src/features.py` (bloco `__main__`) | roda tudo: lê → limpa → agrega → junta → valida → salva |
 | `tests/test_tratamento.py`, `tests/test_features.py` | testes com DataFrames inventados de 2 a 4 linhas |
 | `notebooks/02_tratamento_features.ipynb` | conferências visuais e, no fim, a lista das features escolhidas |
 | `data/processed/base_modelo.parquet` | base final do modelo, 1 linha por cliente |
@@ -465,7 +465,7 @@ Dividir `base_modelo.parquet` em treino, validação e teste (70/15/15, aleatór
 ### Como rodar
 ```
 .venv\Scripts\python -m pytest tests/
-.venv\Scripts\python -m src.pipeline_etapa_03
+.venv\Scripts\python -m src.split
 .venv\Scripts\jupyter nbconvert --to notebook --execute --inplace notebooks/03_split.ipynb
 ```
 A Etapa 2 precisa rodar antes. O ambiente é `credit-risk-dev/.venv` (criado com `python -m venv .venv` e `pip install -r requirements.txt`); novas bibliotecas entram em `requirements.txt` conforme o desenvolvimento.
@@ -475,7 +475,7 @@ A Etapa 2 precisa rodar antes. O ambiente é `credit-risk-dev/.venv` (criado com
 |---|---|
 | `src/config.py` | ganhou `REPORTS_03`, `SEMENTE` (42) e `PROPORCOES` (0,70/0,15/0,15) |
 | `src/split.py` | `dividir` (2 × `train_test_split` estratificado), `ajustar_categorias` (fit só no treino), `aplicar_categorias` (nunca vista → `"outros"`) |
-| `src/pipeline_etapa_03.py` | lê a base → divide → fixa categorias → confere → salva |
+| `src/split.py` (bloco `__main__`) | lê a base → divide → fixa categorias → confere → salva |
 | `tests/test_split.py` | proporções, ids disjuntos, taxa do alvo, fit só no treino, nulo, categorias iguais |
 | `notebooks/03_split.ipynb` | conferências curtas (sem olhar o alvo nas comparações de features) |
 | `data/processed/treino.parquet`, `validacao.parquet`, `teste.parquet` | as 3 partes, com as mesmas 128 colunas da base |
@@ -513,7 +513,7 @@ Treinar o **primeiro LightGBM (baseline)** com os padrões da biblioteca, medir 
 ```
 .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python -m pytest tests/
-.venv\Scripts\python -m src.pipeline_etapa_04
+.venv\Scripts\python -m src.modelo baseline
 .venv\Scripts\jupyter nbconvert --to notebook --execute --inplace notebooks/04_modelagem_baseline.ipynb
 ```
 A Etapa 3 precisa rodar antes. O pipeline leva cerca de 2 minutos (treina o baseline e o modelo com peso). `credit-risk-dev` ainda não tem `.venv`: a execução desta etapa usou o de `credit-risk-tcc`, que já tinha `lightgbm` e `scikit-learn`.
@@ -524,7 +524,7 @@ A Etapa 3 precisa rodar antes. O pipeline leva cerca de 2 minutos (treina o base
 | `src/config.py` | ganhou `REPORTS_04`, `MODELOS`, `FEATURES_FORA` e `PARAMS_BASE` |
 | `src/modelo.py` | `separar` (X com 114 features + y) e `treinar` (LightGBM, early stopping de 200 rodadas na validação) |
 | `src/avaliacao.py` | `ks`, `metricas`, `decis` (calibração e ordenação), `por_grupo` (justiça) |
-| `src/pipeline_etapa_04.py` | referência → baseline → modelo com peso (só registro) → métricas, decis, grupos, curva, importância → salva |
+| `src/modelo.py` (bloco `__main__`, `baseline`) | referência → baseline → modelo com peso (só registro) → métricas, decis, grupos, curva, importância → salva |
 | `tests/test_avaliacao.py` | modelo perfeito/aleatório, decis, `por_grupo`, `separar` |
 | `notebooks/04_modelagem_baseline.ipynb` | ROC/KS, curva de aprendizado, decis, importância, SHAP, justiça |
 | `models/lgbm_baseline.txt` | o baseline salvo |
@@ -617,20 +617,20 @@ Reduzir o sobreajuste do baseline (gap treino − validação de **0,112**, acha
 `data/` e `models/` não vão para o Git. Há dois jeitos de tê-los na outra máquina:
 
 - **Copiar (recomendado, mesma divisão e mesmo baseline):** `data/processed/treino.parquet`, `validacao.parquet`, `teste.parquet` e `models/lgbm_baseline.txt` (cerca de 54 MB), nas mesmas pastas.
-- **Gerar de novo:** pôr os CSVs em `data/raw/` e rodar `src.pipeline_etapa_01`, `02`, `03` e `04`, nessa ordem (eles reescrevem os CSVs das Etapas 1 a 4).
+- **Gerar de novo:** pôr os CSVs em `data/raw/` e rodar `src.eda`, `src.features`, `src.split` e `src.modelo baseline`, nessa ordem (eles reescrevem os CSVs das Etapas 1 a 4).
 
 Depois, no PowerShell, dentro da pasta do projeto (Python 3.12):
 ```
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python -m pytest tests/
-.venv\Scripts\python -W ignore -m src.pipeline_etapa_05
-.venv\Scripts\python -m src.pipeline_etapa_05_teste
+.venv\Scripts\python -W ignore -m src.modelo tuning
+.venv\Scripts\python -m src.avaliacao
 .venv\Scripts\jupyter nbconvert --to notebook --execute --inplace notebooks/05_tuning_teste.ipynb
 ```
-- O `pipeline_etapa_05` leva de 1h a 1h45 (estimativa da máquina original), imprime uma linha por tentativa e **não retoma se for interrompido**: recomeça do zero. O computador não pode suspender.
+- O `python -m src.modelo tuning` leva de 1h a 1h45 (estimativa da máquina original), imprime uma linha por tentativa e **não retoma se for interrompido**: recomeça do zero. O computador não pode suspender.
 - `-W ignore` só esconde o aviso de que o parâmetro `eval_set` do LightGBM vai mudar numa versão futura.
-- O `pipeline_etapa_05_teste` roda **uma vez**. Se `teste_metricas.csv` já existir, ele para sem abrir o teste. Não apagar o arquivo para rodar de novo, nem reajustar o modelo depois de ver o teste.
+- O `python -m src.avaliacao` lê o teste **uma vez**. Se `teste_metricas.csv` já existir, entra no **modo de reprodução** (decisão 45): não reescreve nenhum relatório, só confere que as métricas do teste batem com as registradas (< 1e-6) e salva `models/preds_teste.parquet`; se não baterem, para com erro sem salvar. Não apagar o arquivo para rodar de novo, nem reajustar o modelo depois de ver o teste.
 - O notebook só pode ser executado depois dos dois pipelines.
 
 ### O que é cada arquivo
@@ -638,8 +638,8 @@ python -m venv .venv
 |---|---|
 | `src/config.py` | ganhou `REPORTS_05`, `N_TENTATIVAS`, `LR_FINAL`, `MONOTONAS` e `RUIDO_AUC` |
 | `src/modelo.py` | ganhou `espaco(trial)`: o espaço de busca |
-| `src/pipeline_etapa_05.py` | busca → escolha → modelo final com e sem monotonia → comparação → diagnósticos (não lê o teste) |
-| `src/pipeline_etapa_05_teste.py` | a única leitura do teste |
+| `src/modelo.py` (bloco `__main__`, `tuning`) | busca → escolha → modelo final com e sem monotonia → comparação → diagnósticos (não lê o teste) |
+| `src/avaliacao.py` (bloco `__main__`) | a única leitura do teste |
 | `tests/test_avaliacao.py` | ganhou o teste do espaço de busca |
 | `notebooks/05_tuning_teste.ipynb` | histórico da busca, importância dos hiperparâmetros, AUC × gap, antes × depois, curva, features, validação × teste |
 | `models/lgbm_final.txt` | modelo adotado (gerado na execução) |
@@ -690,12 +690,103 @@ python -m venv .venv
 5. **Risco dos homens ainda subestimado no teste:** PD média 9,45% × 10,23% real em `M`; em `F`, 7,28% × 6,96%. AUC parecido (0,784 × 0,783). Só registrado (decisão 37).
 6. O modelo está calibrado sem calibração (PD média 8,02% × 8,07%), então a política pode usar a PD como está.
 
-### Perguntas para a política
+### Perguntas para a política (respondidas em 2026-12-11: decisões 47 a 50)
 1. **Faixas de score:** quantas e como cortar (por decis da PD, por taxa de inadimplência alvo ou por aprovação alvo)? O corte é escolhido na validação e só confirmado em `models/preds_teste.parquet`.
 2. **Subestimação em `M`:** a política deve olhar a taxa real por faixa separada por gênero (só como checagem de justiça), ou basta registrar?
 3. **Calibração:** usar a PD como está (recomendado, achado 6) ou aplicar Platt/isotônica na validação?
 
 ---
+
+## Etapa 6: Política de score
+
+> **Situação (2026-12-11): executada.** Etapa 5 regerada nesta máquina (relatórios idênticos ao Git), PDs do teste salvas no modo de reprodução (decisão 45), política e notebook rodados.
+
+### Objetivo da etapa
+Transformar a PD do modelo final num **score** e em **faixas com decisão** (aprovar, analisar, recusar), escolhendo tudo na validação e só confirmando no teste, **sem abrir o `teste.parquet` de novo** (decisões 29 e 42).
+
+### Como funciona
+1. **PD da validação:** o pipeline carrega `models/lgbm_final.txt`, prevê a validação e confere que o AUC é o mesmo de `reports/etapa_05/metricas.csv` (< 1e-6).
+2. **Score (escala PDO, decisão 46):** cada PD vira um score.
+3. **Faixas (decisão 47):** 5 faixas pelos próprios valores de PD (3%, 6%, 12%, 25%), fixos de antemão; nada é ajustado. A validação só confere que a taxa real sobe de A para E e se cai dentro do intervalo de cada faixa.
+4. **Decisão por faixa (decisão 48):** A e B aprovar, C analisar, D e E recusar.
+5. **Confirmação no teste:** os mesmos cortes nas PDs já salvas em `models/preds_teste.parquet`. Só registro, sem assert de ordem; se o teste discordar, vira achado, não corte novo.
+
+### O score em escala PDO, passo a passo
+- **Odds** é a chance de ser bom contra a de ser mau: odds = (1 − PD) / PD. PD de 2% → 98 / 2 = **49 bons para cada mau**.
+- **Por que o log:** a PD vai de 0 a 1 e as odds de 0 ao infinito, com passos desiguais. No **log das odds**, dobrar a chance de ser bom soma sempre o mesmo valor (ln 2), em qualquer ponto da escala. Por isso o score fica numa régua "linear em risco".
+- **A escala:** `score = 600 + 20/ln(2) × ln(odds / 50)`.
+  - **600** é a âncora: quem tem **50 bons para 1 mau** (PD = 1/51 ≈ 1,96%) tem 600 pontos.
+  - **PDO = 20** ("points to double the odds"): **+20 pontos = a chance de ser bom dobra**; −20 pontos = cai pela metade. 620 pontos = 100 bons por mau; 580 = 25.
+- Score maior = risco menor. A transformação é monotônica: **não muda AUC, KS nem a ordem dos clientes**; é só uma régua mais fácil de ler do que a PD.
+
+| PD | Odds (bons por mau) | Score |
+|---|---|---|
+| 0,5% | 199 | 640 |
+| 0,99% | 100 | 620 |
+| **1,96%** | **50** | **600** |
+| 3% (corte A/B) | 32,3 | 587 |
+| 6% (corte B/C) | 15,7 | 567 |
+| 12% (corte C/D) | 7,3 | 545 |
+| 25% (corte D/E) | 3 | 519 |
+| 50% | 1 | 487 |
+
+### Como rodar
+```
+.venv\Scripts\python -m pytest tests/
+.venv\Scripts\python -m src.politica
+.venv\Scripts\jupyter nbconvert --to notebook --execute --inplace notebooks/06_politica.ipynb
+```
+Leva segundos. Precisa de `models/lgbm_final.txt` (Etapa 5, `src.modelo tuning`) e `models/preds_teste.parquet` (`src.avaliacao`).
+
+### O que é cada arquivo
+| Arquivo | Papel |
+|---|---|
+| `src/config.py` | ganhou `REPORTS_06`, `SCORE_BASE`, `ODDS_BASE`, `PDO`, `CORTES_PD` e `REGRA` |
+| `src/politica.py` | `score(pd)`, `faixas(pd)`, `tabela(y, pd)` e `curva_aprovacao(y, pd)`; no fim, o pipeline da etapa |
+| `tests/test_politica.py` | PD 1/51 → 600; odds × 2 → +20; score cai com a PD; faixas nos cortes; tabela e curva |
+| `notebooks/06_politica.ipynb` | PD → score, faixas, validação × teste, curva de aprovação |
+| `reports/etapa_06/faixas_validacao.csv`, `faixas_teste.csv` | por faixa: n, % dos clientes, PD média, taxa real, % dos maus, limites de PD e de score, taxa no intervalo, decisão |
+| `reports/etapa_06/curva_aprovacao.csv` | aprovando de 5% a 100% (menor PD primeiro): PD e score de corte, % de maus entre os aprovados e % dos maus recusados |
+
+### Reorganização do código (2026-12-11, decisão 51)
+Os 6 scripts soltos de pipeline (um por etapa) deixaram de existir: o pipeline de cada etapa agora fica num bloco `if __name__ == "__main__":` no fim do módulo que ele usa (`src.eda`, `src.features`, `src.split`, `src.modelo baseline|tuning`, `src.avaliacao`, `src.politica`). A lógica não mudou; em `src/modelo.py`, o cálculo de importância e da curva de aprendizado, antes repetido nas Etapas 4 e 5, virou as funções `importancia` e `curva`. Conferência: `python -m src.eda`, `src.features` e `src.split` rodados de novo com `git diff reports/` vazio; a Etapa 5 (`python -m src.modelo tuning`, ~2h) também reproduziu: `trials.csv`, `metricas.csv`, `decis.csv`, `por_grupo.csv`, `curva.csv` e `importancia.csv` idênticos (diferença 0); `importancia_hiper.csv` diferiu em 7e-18 (ruído de ponto flutuante do Optuna) e foi mantido o do Git. Mesma tentativa escolhida (41) e mesmo AUC adotado (0,7843).
+
+### Faixas na validação
+| Faixa | Score | Clientes | PD média | Taxa real | % dos maus | Decisão |
+|---|---|---:|---:|---:|---:|---|
+| A | ≥ 587 | 15.139 (32,8%) | 1,80% | 1,77% | 7,2% | aprovar |
+| B | 567 a 587 | 12.119 (26,3%) | 4,33% | 4,23% | 13,8% | aprovar |
+| C | 545 a 567 | 9.871 (21,4%) | 8,47% | 8,81% | 23,4% | analisar |
+| D | 519 a 545 | 6.355 (13,8%) | 17,01% | 17,21% | 29,4% | recusar |
+| E | < 519 | 2.643 (5,7%) | 37,14% | 37,04% | 26,3% | recusar |
+
+- A taxa real sobe em todas as faixas (1,8% → 37,0%) e **cai dentro do intervalo de PD de cada faixa** (`taxa_no_intervalo` verdadeiro nas 5): a PD calibrada vale como risco da faixa.
+- Por decisão: **aprovar 59,1%** dos clientes com 2,87% de inadimplência (21,0% dos maus); **analisar 21,4%** (8,81%; 23,4% dos maus); **recusar 19,5%** (23,0%; **55,7% dos maus**).
+
+### Confirmação no teste
+| Faixa | Clientes | PD média | Taxa real | % dos maus | Decisão |
+|---|---:|---:|---:|---:|---|
+| A | 15.315 (33,2%) | 1,80% | 1,64% | 6,7% | aprovar |
+| B | 12.201 (26,5%) | 4,31% | 4,34% | 14,2% | aprovar |
+| C | 9.709 (21,1%) | 8,47% | 8,68% | 22,6% | analisar |
+| D | 6.135 (13,3%) | 17,04% | 18,55% | 30,6% | recusar |
+| E | 2.767 (6,0%) | 37,26% | 34,80% | 25,9% | recusar |
+
+- Os mesmos cortes repetem a validação: aprovar **59,7%** (2,83% de inadimplência), analisar 21,1% (8,68%), recusar 19,3% (23,6%; **56,4% dos maus**).
+- Ordem mantida e taxa real dentro do intervalo nas 5 faixas. Maior desvio em D (PD 17,0% × 18,6% real) e E (37,3% × 34,8%), ambas recusadas: não muda nenhuma decisão. Só registro (decisão 42).
+
+### Curva de aprovação (validação)
+`curva_aprovacao.csv` ordena os clientes do menor para o maior risco e mede o que acontece aprovando de 5% a 100%:
+- aprovando 60% (corte em PD 6,1%, score ≈ 566, perto da regra A+B), a inadimplência dos aprovados é **2,92%**, contra 8,07% aprovando todos; 78% dos maus ficam de fora;
+- aprovando 80% (PD 11,8%, score ≈ 545, perto de A+B+C), 4,41%; aprovando 90%, 5,61%.
+- Cada 10 pontos percentuais a mais de aprovação custam cada vez mais inadimplência: a curva acelera depois de ~80%.
+
+### Achados
+1. As faixas fixas pela PD funcionaram sem ajuste: taxa real crescente e dentro do intervalo de PD em todas as faixas, na validação **e** no teste.
+2. A regra separa bem os extremos: aprovar ~59% dos clientes deixa a inadimplência em ~2,9% (um terço da média), e recusar ~19% tira ~56% dos maus.
+3. A faixa C (21% dos clientes, ~8,8% de inadimplência, igual à média da base) concentra o trabalho de análise: é onde o modelo menos decide.
+4. Teste e validação concordam faixa a faixa (diferença de participação < 1 p.p.); os desvios maiores (D e E) ficam em faixas recusadas.
+5. O score é só outra régua da PD: os cortes 3/6/12/25% viram 587/567/545/519 pontos.
 
 ---
 
@@ -934,7 +1025,7 @@ Uma entrada por decisão, na ordem do pipeline.
 - Fonte: `plans/etapa_04_modelagem.md`.
 
 **36. 10 features sem utilidade removidas no script de features** (2026-12-09, decisão do usuário)
-- Decisão: as 10 features com gain 0 ou SHAP médio < 0,0001 no baseline de 124 features saem em `pipeline_etapa_02.py` (lista e motivos em `config.REMOVIDAS_ETAPA_04`; ficam em `features.csv` como "descartar", com o motivo). A base passa a ter 114 features; Etapas 2, 3 e 4 foram reexecutadas.
+- Decisão: as 10 features com gain 0 ou SHAP médio < 0,0001 no baseline de 124 features saem em `src/features.py` (lista e motivos em `config.REMOVIDAS_ETAPA_04`; ficam em `features.csv` como "descartar", com o motivo). A base passa a ter 114 features; Etapas 2, 3 e 4 foram reexecutadas.
 - Alternativas: só registrar, ou deixar o tuning ignorá-las.
 - Motivo: o AUC da validação não mudou (0,7787 → 0,7786) e o modelo fica mais simples. Remoção feita uma vez só: a seleção usa gain (treino) e SHAP (validação), e repetir o corte seguiria ruído. Limitação: a seleção olhou a validação, então ela fica um pouco mais otimista (já registrado na decisão 35).
 - Fonte: `reports/etapa_04/importancia.csv` (baseline de 124 features); `reports/etapa_04/metricas.csv` (114).
@@ -983,7 +1074,55 @@ Uma entrada por decisão, na ordem do pipeline.
 - Fonte: `plans/etapa_05_tuning_teste.md`.
 
 **44. Etapas 2 a 4 regeradas na nova máquina em vez de copiar os arquivos** (2026-12-10)
-- Decisão: rodar `pipeline_etapa_02`, `03` e `04` de novo antes da Etapa 5 e conferir com `git diff` que os relatórios saíram idênticos.
+- Decisão: rodar as Etapas 2, 3 e 4 (`src.features`, `src.split`, `src.modelo baseline`) de novo antes da Etapa 5 e conferir com `git diff` que os relatórios saíram idênticos.
 - Alternativas: copiar `data/processed` e `models/lgbm_baseline.txt` da máquina original.
 - Motivo: os arquivos não estavam aqui, e o `base_modelo.parquet` local era antigo. Relatórios idênticos e o mesmo AUC do baseline (0,7786) provam que a divisão e o baseline são os mesmos.
-- Fonte: `git diff` vazio em `reports/etapa_02` a `etapa_04`; saída do `pipeline_etapa_04`.
+- Fonte: `git diff` vazio em `reports/etapa_02` a `etapa_04`; saída de `src.modelo baseline`.
+
+**45. Modo de reprodução da leitura do teste** (2026-12-11)
+- Decisão: se `teste_metricas.csv` já existe, `python -m src.avaliacao` não reescreve nenhum relatório; prevê o teste com o modelo recarregado, confere que as métricas batem com as registradas (< 1e-6) e salva `models/preds_teste.parquet`. Se não bater, para com erro sem salvar.
+- Alternativas: copiar `preds_teste.parquet` da máquina original (não estava disponível); apagar `teste_metricas.csv` e ler o teste "pela primeira vez" de novo.
+- Motivo: os modelos finais não estavam nesta máquina e foram regerados. Nada é escolhido e o resultado tem que ser idêntico ao já registrado, então não é uma nova "olhada" no teste.
+- Fonte: `src/avaliacao.py` (bloco `__main__`); saída `reprodução conferida`: AUC do teste 0,7872 (final) e 0,7816 (baseline), iguais a `teste_metricas.csv`.
+
+**46. Score na escala PDO: 600 pontos = 50 bons para 1 mau, +20 pontos dobram as odds** (2026-12-11, decisão do usuário)
+- Decisão: `score = 600 + 20/ln(2) × ln(odds / 50)`, com odds = (1 − PD) / PD.
+- Alternativas: usar a PD direto; score linear (ex.: 1000 × (1 − PD)).
+- Motivo: é a escala usada no mercado; a diferença de pontos tem sempre o mesmo significado (20 pontos = odds × 2). Monotônica: não muda AUC nem ordem.
+- Fonte: `config.SCORE_BASE`, `ODDS_BASE`, `PDO`; Siddiqi, *Credit Risk Scorecards* (escala de pontos).
+
+**47. 5 faixas pelos próprios valores de PD (3%, 6%, 12%, 25%)** (2026-12-11, decisão do usuário, opção B)
+- Decisão: cortes fixos de antemão em PD; nada é ajustado na validação.
+- Alternativas: (A) faixas por decis da PD; (C) cortes buscados para uma taxa de aprovação ou de inadimplência alvo.
+- Motivo: a PD é calibrada (achado 6 da Etapa 5), então o corte em PD já é o risco esperado da faixa, e não há busca de cortes que possa sobreajustar.
+- Fonte: `config.CORTES_PD`; `reports/etapa_06/faixas_validacao.csv`.
+
+**48. A e B aprovar; C analisar; D e E recusar** (2026-12-11, decisão do usuário)
+- Decisão: `config.REGRA`.
+- Alternativas: aprovar até C; recusar só E.
+- Motivo: até 6% de PD o risco é baixo para aprovar direto; de 6% a 12% vale um analista olhar; acima de 12% recusa.
+- Fonte: `reports/etapa_06/faixas_validacao.csv` e `curva_aprovacao.csv`.
+
+**49. Sem checagem por gênero/estado civil nas faixas** (2026-12-11, decisão do usuário)
+- Decisão: as faixas não são abertas por grupo; vale a decisão 37 (só registrar a subestimação em `M`).
+- Alternativas: `faixas_por_grupo.csv` com a taxa real por faixa e gênero.
+- Motivo: `genero` não é feature e a diferença já está registrada nas Etapas 4 e 5.
+- Fonte: `reports/etapa_05/teste_por_grupo.csv`.
+
+**50. PD usada sem calibrar** (2026-12-11, decisão do usuário)
+- Decisão: as faixas usam a PD do modelo como está.
+- Alternativas: Platt ou isotônica ajustadas na validação.
+- Motivo: PD média 8,02% × 8,07% real no teste e decis em ordem (achado 6 da Etapa 5); calibrar seria mais um ajuste sem ganho visível.
+- Fonte: `reports/etapa_05/teste_decis.csv`.
+
+**51. Pipelines dentro dos módulos** (2026-12-11, decisão do usuário)
+- Decisão: cada script solto de pipeline vira um bloco `if __name__ == "__main__":` no fim do módulo que ele usa; `src/modelo.py` escolhe a etapa pelo argumento (`baseline` ou `tuning`).
+- Alternativas: manter os 6 arquivos soltos.
+- Motivo: o código de cada etapa fica junto das funções que usa; a guarda evita que `import` em testes e notebooks rode o pipeline.
+- Fonte: `README.md` ("Como o código está organizado"); `git diff reports/` vazio nas Etapas 1 a 3.
+
+**52. Variáveis de recusas anteriores e tendência de atraso não testadas** (2026-12-11, decisão do usuário)
+- Decisão: fora do escopo; entram como limitação na `APRESENTACAO.md`.
+- Alternativas: criar e testar as variáveis antes da política.
+- Motivo: prazo; o AUC dos hiperparâmetros já está num platô, então é o próximo passo natural, mas não deste trabalho.
+- Fonte: achado 2 da Etapa 5.
