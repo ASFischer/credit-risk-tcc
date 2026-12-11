@@ -12,7 +12,7 @@ Guia de leitura para a defesa. O PDF projetado para a banca é [../Apresentacao_
 
 ---
 
-## O caminho, em 6 etapas
+## O caminho, em 7 etapas
 
 | Etapa | O que foi feito | Por que importa | Slide |
 |---|---|---|---|
@@ -22,6 +22,7 @@ Guia de leitura para a defesa. O PDF projetado para a banca é [../Apresentacao_
 | 4. Baseline | LightGBM com os padrões: AUC 0,779 na validação contra 0,715 da regra de referência; gap treino − validação de 0,112 | mostra que o modelo agrega e que decora o treino | 5 |
 | 5. Ajuste | Optuna (100 tentativas); entre as empatadas no topo, a de menor gap; monotonia nos scores externos | modelo melhor (+0,006 no teste) e mais estável | 5 a 7 |
 | 6. Política | PD → score PDO → 5 faixas com cortes fixos de antemão | transforma a PD numa decisão que um analista lê | 8 a 10 |
+| 7. Avaliação final | matrizes de confusão nos cortes de PD e na política, baseline × final, no teste | mostra quanto de inadimplência fica na carteira e quantos bons são recusados | fora do PDF (notebook 07) |
 
 **Regra da referência:** a média dos 3 scores externos (bureaus) usada direto como nota, sem modelo. Ela é o "piso": se o modelo não passar dela, não serve para nada.
 
@@ -66,6 +67,40 @@ Guia de leitura para a defesa. O PDF projetado para a banca é [../Apresentacao_
 ### Por que **não** acurácia, F1, precisão ou recall
 - Com 8,07% de maus, dizer "todo mundo é bom" já dá **91,9% de acurácia** e não serve para nada.
 - Todas dependem de um corte (normalmente 0,5). Aqui o corte é decisão da política, não do modelo, e é feito em faixas.
+- A matriz de confusão continua útil, mas **nos cortes da política** e lida pelas taxas de inadimplência, não pelo acerto (próxima seção).
+
+---
+
+## Matrizes de confusão: as taxas de inadimplência de cada corte
+Avaliação final no teste (`notebooks/07_avaliacao_final.ipynb`), feita só com as PDs já salvas: nada foi escolhido aqui. Regra: **PD acima do corte → recusa**. São 46.127 clientes, 3.724 deles inadimplentes (8,07%).
+
+**Como ler cada matriz:**
+- **inadimplência dos aprovados** = maus aprovados / aprovados. É o risco que fica na carteira e o número que mais importa.
+- **inadimplência dos recusados** = maus recusados / recusados (a precisão).
+- **maus capturados** = maus recusados / todos os maus (o recall).
+- **bons recusados** = bons recusados / todos os bons. É a receita perdida.
+
+**Modelo final nos 4 cortes da política:**
+
+| Corte de PD | Aprovados | Inadimpl. aprovados | Inadimpl. recusados | Maus capturados | Bons recusados |
+|---|---:|---:|---:|---:|---:|
+| 3% (só A) | 33,2% | 1,64% | 11,3% | 93,3% | 64,5% |
+| **6% (A + B, a regra)** | **59,7%** | **2,83%** | **15,8%** | **79,1%** | **36,9%** |
+| 12% (A + B + C) | 80,7% | 4,36% | 23,6% | 56,4% | 16,0% |
+| 25% (só E recusada) | 94,0% | 6,37% | 34,8% | 25,9% | 4,3% |
+
+**Matriz da política (decisão × realidade):**
+
+| Decisão | Adimplentes | Inadimplentes | Taxa de inadimplência | % dos maus |
+|---|---:|---:|---:|---:|
+| aprovar (A, B) | 26.736 | 780 | **2,83%** | 20,9% |
+| analisar (C) | 8.866 | 843 | 8,68% | 22,6% |
+| recusar (D, E) | 6.801 | 2.101 | **23,60%** | **56,4%** |
+
+**Mensagens:**
+- **O ajuste valeu em todos os cortes:** com a mesma fatia de aprovados, o modelo final aprova com menos inadimplência que o baseline (no corte de 6%: 2,83% × 2,97%) e captura mais maus (79,1% × 77,9%).
+- **O custo da regra:** para deixar de fora 79% dos maus, ficam de fora também 37% dos bons. Como só 8% dos clientes são maus, a maioria dos recusados é adimplente, inclusive em D e E (76% deles pagam).
+- **A faixa C decide o resultado final:** recusando toda a faixa C, a carteira fica com 2,83% de inadimplência e 59,7% de aprovação; aprovando toda a faixa C, fica com 4,36% e 80,7%. O analista trabalha entre esses dois extremos.
 
 ---
 
@@ -128,6 +163,12 @@ Três comparações: (1) contra a regra de referência só com os scores externo
 **"Por que não acurácia ou F1?"**
 Com 8% de maus, acurácia de 91,9% sai de graça. E essas métricas exigem um corte; aqui o corte é da política, em faixas de PD.
 
+**"E a matriz de confusão?"**
+Ela foi feita nos cortes da política (3%, 6%, 12% e 25%) e lida pelas taxas de inadimplência. Na regra adotada (corte de 6%), os aprovados têm 2,83% de inadimplência e 79% dos maus ficam de fora.
+
+**"Quanto custa recusar tanta gente boa?"**
+No corte de 6%, 37% dos bons são recusados. Sem o lucro de um bom e a perda de um mau não dá para dizer se compensa; por isso a faixa C vai para análise e não para recusa direta. Aprovando toda a faixa C, a recusa de bons cai para 16%, mas a inadimplência dos aprovados sobe para 4,4%.
+
 **"Por que LightGBM e não regressão logística, que é o padrão de scorecard?"**
 O LightGBM captura interações e não linearidades sem precisar discretizar cada variável à mão. Para manter a explicabilidade: restrição monotônica nos scores externos (score externo maior nunca aumenta a PD), importância e SHAP nos notebooks, e o resultado final é uma escala de pontos igual à de um scorecard. _Prepare-se:_ a regressão logística não foi comparada nesta versão; diga isso com clareza e coloque como trabalho futuro se perguntarem.
 
@@ -166,4 +207,5 @@ Gênero e estado civil não são features. Ainda assim, o risco dos homens é su
 ## Fechamento
 - Modelo sem vazamento, AUC **0,787** no teste, PD calibrada sem ajuste extra.
 - Score em escala de mercado (PDO) e 5 faixas cujo risco previsto se confirmou na validação e no teste.
+- Na regra adotada, a inadimplência dos aprovados cai de 8,07% para **2,83%** e 79% dos maus ficam de fora, ao custo de recusar 37% dos bons (matrizes de confusão no notebook 07).
 - Todo número tem um CSV de origem em `reports/` e toda decisão está registrada no `RELATORIO.md`.

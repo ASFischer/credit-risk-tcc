@@ -790,6 +790,79 @@ Os 6 scripts soltos de pipeline (um por etapa) deixaram de existir: o pipeline d
 
 ---
 
+## Etapa 7: Avaliação do modelo final
+
+> **Situação (2026-12-11): executada.** Notebook rodado de ponta a ponta.
+
+### Objetivo da etapa
+Juntar num lugar só a avaliação do modelo final no **teste**: discriminação, calibração e, principalmente, as **taxas de inadimplência** de cada corte de PD e da política adotada, em forma de matriz de confusão. Nada é escolhido aqui e o `teste.parquet` não é aberto: tudo sai das PDs já salvas em `models/preds_teste.parquet` (Etapa 5) e dos cortes fixos de `config.CORTES_PD` (Etapa 6).
+
+### Como rodar
+```
+.venv\Scripts\jupyter nbconvert --to notebook --execute --inplace notebooks/07_avaliacao_final.ipynb
+```
+Leva segundos. Precisa de `models/preds_teste.parquet` (`src.avaliacao`) e `reports/etapa_06/faixas_teste.csv` (`src.politica`).
+
+### O que é cada arquivo
+| Arquivo | Papel |
+|---|---|
+| `notebooks/07_avaliacao_final.ipynb` | métricas, ROC e KS, decis, matrizes de confusão por corte de PD, matriz da política e cenários da faixa C |
+
+O notebook confere duas vezes que lê os mesmos números já registrados: as métricas recalculadas batem com `reports/etapa_05/teste_metricas.csv` (< 1e-6) e as contagens por decisão batem com `reports/etapa_06/faixas_teste.csv`.
+
+### Métricas no teste
+| Modelo | AUC | Gini | KS | PR-AUC | Brier | PD média | Taxa real |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| baseline | 0,7816 | 0,5633 | 0,4298 | 0,2720 | 0,0663 | 7,94% | 8,07% |
+| **final** | **0,7872** | **0,5743** | **0,4378** | **0,2795** | **0,0661** | **8,02%** | 8,07% |
+
+Por decil, a taxa real sobe em todos (0,91% no 1º → 29,9% no 10º) e a PD média acompanha (0,96% → 31,0%). O 10º decil tem 3,7 vezes a taxa média.
+
+### Matrizes de confusão por corte de PD (teste, modelo final)
+Regra: **PD > corte → recusa** (previsto inadimplente), senão aprova. 46.127 clientes, 3.724 inadimplentes (8,07%).
+
+| Corte | Adimpl. aprovados (VN) | Adimpl. recusados (FP) | Inadimpl. aprovados (FN) | Inadimpl. recusados (VP) |
+|---|---:|---:|---:|---:|
+| 3% | 15.064 | 27.339 | 251 | 3.473 |
+| 6% | 26.736 | 15.667 | 780 | 2.944 |
+| 12% | 35.602 | 6.801 | 1.623 | 2.101 |
+| 25% | 40.599 | 1.804 | 2.761 | 963 |
+
+As taxas de inadimplência de cada corte:
+- **inadimplência dos aprovados** = FN / (VN + FN): o risco que fica na carteira;
+- **inadimplência dos recusados** = VP / (VP + FP): a precisão;
+- **maus capturados** = VP / (VP + FN): o recall;
+- **bons recusados** = FP / (VN + FP): a receita perdida.
+
+| Corte | Modelo | % aprovados | Inadimpl. aprovados | Inadimpl. recusados | Maus capturados | Bons recusados |
+|---|---|---:|---:|---:|---:|---:|
+| 3% | baseline | 32,7% | 1,86% | 11,10% | 92,5% | 65,1% |
+| 3% | **final** | 33,2% | **1,64%** | 11,27% | **93,3%** | 64,5% |
+| 6% | baseline | 60,1% | 2,97% | 15,75% | 77,9% | 36,6% |
+| 6% | **final** | 59,7% | **2,83%** | 15,82% | **79,1%** | 36,9% |
+| 12% | baseline | 81,0% | 4,50% | 23,29% | 54,9% | 15,9% |
+| 12% | **final** | 80,7% | **4,36%** | 23,60% | **56,4%** | 16,0% |
+| 25% | baseline | 94,2% | 6,43% | 34,57% | 25,0% | 4,2% |
+| 25% | **final** | 94,0% | **6,37%** | 34,80% | **25,9%** | 4,3% |
+
+### Matriz da política adotada (teste)
+| Decisão | Adimplentes | Inadimplentes | Clientes | Taxa de inadimplência | % dos maus |
+|---|---:|---:|---:|---:|---:|
+| aprovar (A, B) | 26.736 | 780 | 27.516 (59,7%) | **2,83%** | 20,9% |
+| analisar (C) | 8.866 | 843 | 9.709 (21,0%) | 8,68% | 22,6% |
+| recusar (D, E) | 6.801 | 2.101 | 8.902 (19,3%) | **23,60%** | **56,4%** |
+
+A faixa C vai para um analista, então a política vira uma matriz 2×2 em dois extremos: **C toda recusada** é o corte de 6% (aprova 59,7%, inadimplência dos aprovados 2,83%) e **C toda aprovada** é o corte de 12% (aprova 80,7%, inadimplência de 4,36%). O resultado real fica entre os dois e depende de quanto o analista aprova da faixa C.
+
+### Achados
+1. O modelo final supera o baseline em todas as métricas do teste e, **em todos os cortes**, aprova com menos inadimplência e captura mais maus, aprovando praticamente a mesma fatia de clientes.
+2. A PD está calibrada no teste (8,02% × 8,07% no total, decis em ordem), então os cortes de PD podem ser lidos direto como limite de risco.
+3. A política adotada aprova ~60% dos clientes com 2,83% de inadimplência (35% da taxa média) e recusa ~19% tirando 56% dos maus.
+4. O custo aparece nas matrizes: para tirar 79% dos maus (corte de 6%), também ficam de fora 37% dos bons. Como a classe é rara (8%), a inadimplência entre os recusados pela política não passa de 24%: a maioria dos recusados é adimplente.
+5. A acurácia não serve para escolher corte: aprovar todo mundo daria 91,9% de acerto e zero maus capturados. Por isso as matrizes são lidas pelas taxas de inadimplência, não pelo acerto.
+
+---
+
 ## Registro de decisões
 Uma entrada por decisão, na ordem do pipeline.
 
