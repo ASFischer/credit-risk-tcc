@@ -594,14 +594,14 @@ Optuna TPE (`seed=42`), ~100 tentativas, objetivo = AUC na validação com early
 Fora da busca: `scale_pos_weight`, `max_depth` (`num_leaves` já controla), `objective` e `metric`. Dado o gap do achado 1, as faixas de regularização (`min_child_samples`, `lambda_*`, `feature_fraction`) são as que mais importam.
 
 ### Perguntas para a Etapa 5
-1. **Restrição monotônica** em `score_externo_1..3` (PD cai quando o score sobe)? Deixa o score explicável para a política, com custo pequeno de AUC. **Regra definida (decisão 40); o resultado sai na execução da Etapa 5.**
+1. **Restrição monotônica** em `score_externo_1..3` (PD cai quando o score sobe)? Deixa o score explicável para a política, com custo pequeno de AUC. **Resposta: sim. Pela regra da decisão 40, a restrição custou 0,0004 de AUC e foi adotada (Etapa 5).**
 2. **Tirar as 10 features sem utilidade?** **Resposta: sim, no script de features (Etapa 2), documentando o achado desta etapa (decisão 36).**
 3. **Risco dos homens subestimado:** tratar na política ou só registrar? **Resposta: só registrar (decisão 37).**
 4. **`.venv` de `credit-risk-dev`:** já existia; faltava instalar `requirements.txt` (agora instalado, com `lightgbm`). `optuna` entra na Etapa 5.
 
 ## Etapa 5: Tuning, modelo final e leitura única do teste
 
-> **Situação (2026-12-10): código pronto, execução pendente.** A busca foi interrompida na 3ª tentativa para ser rodada em outra máquina; nenhum resultado desta etapa existe ainda e o **teste continua sem ser lido**.
+> **Situação (2026-12-10): executada.** Busca, modelo final, leitura única do teste e notebook rodados nesta máquina. O **teste já foi lido** (`teste_metricas.csv` existe): não reajustar nada olhando para ele.
 
 ### Objetivo da etapa
 Reduzir o sobreajuste do baseline (gap treino − validação de **0,112**, achado 1 da Etapa 4), escolher o modelo final, compará-lo com o baseline e medir o desempenho no teste **uma única vez**.
@@ -652,8 +652,48 @@ python -m venv .venv
 - 18 testes passando.
 - Ensaio dos dois pipelines de ponta a ponta numa pasta temporária, com 2 tentativas e a **validação no lugar do teste**, incluindo a guarda contra releitura.
 
-### Falta, depois de rodar
-Escrever aqui os resultados (busca, escolha, monotonia, baseline × final, teste), os achados e as perguntas para a política, e fechar a pergunta 1 da Etapa 4 (monotonia).
+### Preparação nesta máquina (2026-12-10)
+`data/processed` estava desatualizado (o `base_modelo.parquet` era anterior à última mudança da Etapa 2), e faltavam a divisão e o baseline. As Etapas 2, 3 e 4 foram rodadas de novo: os CSVs de `reports/etapa_02` a `etapa_04` saíram **idênticos** aos do Git e o AUC de validação do baseline repetiu 0,7786. A divisão e o baseline são os mesmos da máquina original (decisão 44).
+
+### Resultados da busca
+- 100 tentativas (`trials.csv`), melhor AUC de validação **0,7851** (tentativa 83, gap 0,071).
+- **80 das 100 tentativas** ficaram a menos de 0,002 da melhor: o AUC é um platô largo e quase qualquer combinação razoável dá o mesmo resultado. O que muda entre elas é o gap (0,053 a 0,126).
+- **Escolhida: tentativa 41** (AUC 0,7839, gap **0,053**, o menor das 100). Parâmetros: `num_leaves` 18, `min_child_samples` 790, `feature_fraction` 0,42, `bagging_fraction` 0,99, `lambda_l1` 0,46, `lambda_l2` 0,004, `cat_smooth` 47, `min_data_per_group` 106. São árvores pequenas, com folhas grandes e poucas colunas por árvore: regularização pelo formato, não pelas penalidades `lambda`.
+- Hiperparâmetros que mais mexem no AUC (`importancia_hiper.csv`): `bagging_fraction` (25%), `lambda_l1` (22%), `min_data_per_group` (21%) e `min_child_samples` (17%).
+
+### Modelo final e monotonia
+| Modelo | AUC treino | AUC validação | Gap | KS validação | Iterações |
+|---|---|---|---|---|---|
+| baseline | 0,8907 | 0,7786 | 0,112 | 0,423 | 482 |
+| final (livre) | 0,8617 | 0,7847 | 0,077 | 0,433 | 2.320 |
+| **final_monotono (adotado)** | 0,8538 | **0,7843** | **0,070** | 0,434 | 2.106 |
+
+- A restrição monotônica custou **0,0004** de AUC, abaixo do ruído de 0,002: **adotada** (decisão 40). De quebra, o gap ficou menor.
+- Com `learning_rate` 0,02 o gap subiu de 0,053 (busca, 568 iterações) para 0,070 (2.106 iterações): o passo menor deixou o modelo fazer mais árvores, e ele decorou um pouco mais. O AUC de validação subiu só 0,0004.
+- Calibração na validação: PD média 8,01% × taxa real 8,07%; Brier 0,0659 (baseline 0,0664).
+
+### Teste (leitura única)
+| Modelo | AUC | Gini | KS | PR-AUC | Brier | PD média | Taxa real |
+|---|---|---|---|---|---|---|---|
+| baseline | 0,7816 | 0,563 | 0,430 | 0,272 | 0,0663 | 7,94% | 8,07% |
+| **final** | **0,7872** | **0,574** | **0,438** | 0,280 | 0,0661 | 8,02% | 8,07% |
+
+- O final ganha **0,0056** de AUC do baseline no teste, acima do ruído: o tuning melhorou o modelo de verdade, e não só o gap.
+- O AUC do teste (0,787) ficou **acima** do da validação (0,784). O otimismo esperado da validação (achado 6 da Etapa 4) não apareceu; a diferença está dentro do erro-padrão (≈ 0,004).
+- Decis do teste em ordem e calibrados: decil 10 com PD 31,0% × 29,9% real; decil 1 com 0,96% × 0,91%. Os 10% de maior PD concentram 37% dos inadimplentes, e os 20% de maior PD concentram 58% (`teste_decis.csv`).
+
+### Achados
+1. O tuning reduziu o gap de 0,112 para 0,070 e ganhou 0,006 de AUC no teste. O gap ainda passa do limite de atenção de 0,05, mas a validação e o teste não pioram com ele, então é decoreba do treino sem custo fora dele.
+2. O AUC é um platô (80 de 100 tentativas empatadas): mais busca dificilmente sobe o AUC; ganhos futuros viriam de features, não de hiperparâmetros.
+3. A monotonia nos três scores externos saiu quase de graça (−0,0004 de AUC), e a política pode afirmar que um score externo maior nunca aumenta a PD.
+4. Os scores externos 2 e 3 continuam no topo (27% do gain juntos), seguidos de `anuidade_credito` e `score_externo_1`.
+5. **Risco dos homens ainda subestimado no teste:** PD média 9,45% × 10,23% real em `M`; em `F`, 7,28% × 6,96%. AUC parecido (0,784 × 0,783). Só registrado (decisão 37).
+6. O modelo está calibrado sem calibração (PD média 8,02% × 8,07%), então a política pode usar a PD como está.
+
+### Perguntas para a política
+1. **Faixas de score:** quantas e como cortar (por decis da PD, por taxa de inadimplência alvo ou por aprovação alvo)? O corte é escolhido na validação e só confirmado em `models/preds_teste.parquet`.
+2. **Subestimação em `M`:** a política deve olhar a taxa real por faixa separada por gênero (só como checagem de justiça), ou basta registrar?
+3. **Calibração:** usar a PD como está (recomendado, achado 6) ou aplicar Platt/isotônica na validação?
 
 ---
 
@@ -921,7 +961,8 @@ Uma entrada por decisão, na ordem do pipeline.
 - Decisão: `monotone_constraints=-1` em `score_externo_1..3` (método `advanced`) é adotada se o AUC cair menos de 0,002.
 - Alternativas: nunca restringir; restringir sempre.
 - Motivo: para a política é explicável: score externo maior nunca aumenta a PD. Dentro do ruído, essa garantia vale mais.
-- Fonte: documentação do LightGBM, "Parameters" (`monotone_constraints`).
+- Resultado (2026-12-10): custou 0,0004 de AUC (0,7847 → 0,7843) → **adotada**.
+- Fonte: documentação do LightGBM, "Parameters" (`monotone_constraints`); `reports/etapa_05/metricas.csv`.
 
 **41. Calibração só medida** (2026-12-09, decisão do usuário)
 - Decisão: medir Brier, log loss e PD × taxa real por decil, sem calibrar.
@@ -940,3 +981,9 @@ Uma entrada por decisão, na ordem do pipeline.
 - Alternativas: medir só o final.
 - Motivo: o baseline já está congelado, então a leitura é honesta e mostra o ganho real do tuning. Se o ganho for menor que 0,002, o final continua adotado por ter gap menor, e isso entra como achado.
 - Fonte: `plans/etapa_05_tuning_teste.md`.
+
+**44. Etapas 2 a 4 regeradas na nova máquina em vez de copiar os arquivos** (2026-12-10)
+- Decisão: rodar `pipeline_etapa_02`, `03` e `04` de novo antes da Etapa 5 e conferir com `git diff` que os relatórios saíram idênticos.
+- Alternativas: copiar `data/processed` e `models/lgbm_baseline.txt` da máquina original.
+- Motivo: os arquivos não estavam aqui, e o `base_modelo.parquet` local era antigo. Relatórios idênticos e o mesmo AUC do baseline (0,7786) provam que a divisão e o baseline são os mesmos.
+- Fonte: `git diff` vazio em `reports/etapa_02` a `etapa_04`; saída do `pipeline_etapa_04`.
