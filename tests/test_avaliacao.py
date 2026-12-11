@@ -33,6 +33,6 @@ def test_por_grupo_e_separar():
 
 def test_espaco_de_busca():
     valores = {"num_leaves": 31, "min_child_samples": 100, "feature_fraction": 0.5, "bagging_fraction": 0.8,
-               "lambda_l1": 0.1, "lambda_l2": 1.0, "cat_smooth": 10.0, "min_data_per_group": 100}  # tabela da decisão 34
+               "lambda_l1": 0.1, "lambda_l2": 1.0, "cat_smooth": 10.0, "min_data_per_group": 100}
     p = modelo.espaco(optuna.trial.FixedTrial(valores))  # falha se faltar um nome ou o valor sair da faixa
     assert p == {**valores, "bagging_freq": 1}

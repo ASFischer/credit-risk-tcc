@@ -44,8 +44,8 @@ def por_grupo(df, p, coluna):
 # =====================================================================
 # PIPELINE DA LEITURA DO TESTE, ETAPA 5 (antes em src/pipeline_etapa_05_teste.py)
 # Rodar: .venv\Scripts\python -m src.avaliacao     (depois de "python -m src.modelo tuning")
-# A ÚNICA leitura do teste (decisões 29 e 43): baseline e modelo final, uma vez, sem escolher nada aqui.
-# Modo de reprodução (decisão 45): se teste_metricas.csv já existe, nada é reescrito; o teste é previsto
+# A ÚNICA leitura do teste: baseline e modelo final, uma vez, sem escolher nada aqui.
+# Modo de reprodução: se teste_metricas.csv já existe, nada é reescrito; o teste é previsto
 # de novo só para salvar preds_teste.parquet, e as métricas têm que bater com as registradas (< 1e-6).
 # =====================================================================
 # O if __name__ == "__main__" é obrigatório: testes e notebooks importam este módulo,

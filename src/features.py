@@ -225,7 +225,7 @@ if __name__ == "__main__":
     # 5) base por cliente e seleção pelos mesmos critérios da Etapa 1 (sem olhar o alvo)
     base = montar_base(treino, bureau_cli, anteriores_cli)  # treino + histórico
     validacao = eda.validar_colunas(base.drop(columns=config.FORA_DO_MODELO), "base_modelo")  # mede e decide
-    # features sem uso achadas no baseline da Etapa 4 (decisão 36): saem aqui, e o motivo fica em features.csv
+    # features sem uso achadas no baseline da Etapa 4: saem aqui, e o motivo fica em features.csv
     sem_uso = validacao["coluna"].isin(config.REMOVIDAS_ETAPA_04)
     assert sem_uso.sum() == len(config.REMOVIDAS_ETAPA_04)  # todas existem na base
     validacao.loc[sem_uso, "decisao"] = "descartar"
@@ -234,7 +234,7 @@ if __name__ == "__main__":
     validacao.insert(2, "origem", origem.str[0]); validacao.insert(3, "como_calculada", origem.str[1])  # ao lado do nome
     escolhidas = validacao.loc[validacao["decisao"] == "manter", "coluna"].tolist()  # "discutir" fica fora até o usuário decidir
 
-    # 6) destino de cada coluna original (base das tabelas "saíram" e "ficaram" do RELATORIO)
+    # 6) destino de cada coluna original (colunas que saíram e que ficaram)
     etapa1 = pd.read_csv(config.REPORTS / "colunas.csv")  # todas as colunas originais e a decisão da Etapa 1
     decisao_base = validacao.set_index("coluna")  # decisão de cada feature na base agregada
     destinos = []  # uma linha por coluna original

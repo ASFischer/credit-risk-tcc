@@ -2,8 +2,6 @@
 
 Prevê a probabilidade de inadimplência (PD) de cada cliente com o que se sabe **no dia do pedido** (dia 0) e transforma essa PD em um **score** e em **5 faixas** com uma decisão: aprovar, analisar ou recusar. Base: Home Credit (307.511 clientes, 8,07% inadimplentes), com nomes de colunas em português.
 
-O passo a passo, os números e o motivo de cada decisão estão em [RELATORIO.md](RELATORIO.md). O roteiro da apresentação está em [APRESENTACAO.md](APRESENTACAO.md).
-
 ## Resultados principais
 - **Modelo:** LightGBM com 114 features, ajustado com Optuna (100 tentativas) e restrição monotônica nos 3 scores externos.
 - **Teste (lido uma única vez):** AUC **0,787** (Gini 0,574, KS 0,438), contra 0,782 do modelo sem ajuste.
@@ -15,12 +13,11 @@ O passo a passo, os números e o motivo de cada decisão estão em [RELATORIO.md
 data/raw/         CSVs originais (fora do Git)
 data/interim/     Parquets filtrados pela Etapa 1 (fora do Git)
 data/processed/   base por cliente e as partes treino/validação/teste (fora do Git)
-models/           modelos LightGBM salvos e as PDs do teste (fora do Git)
+models/           modelos LightGBM salvos; só o lgbm_final.txt vai para o Git
 src/              código: funções no topo de cada módulo e o pipeline da etapa num bloco no fim
 tests/            pytest, com DataFrames inventados
 notebooks/        um notebook por etapa: gráficos e conferências a partir dos CSVs
 reports/etapa_0N/ CSVs de saída de cada etapa (vão para o Git: são a prova de cada número)
-plans/            planos de cada etapa (histórico)
 ```
 
 ### Como o código está organizado
@@ -64,5 +61,12 @@ Pôr os 7 CSVs em `data/raw/` e rodar, nessa ordem:
 ## Avisos
 - **O teste é lido uma única vez** (`src.avaliacao`). Se `reports/etapa_05/teste_metricas.csv` já existe, o script entra em modo de reprodução: não reescreve nada, só confere que o resultado é o mesmo e salva as PDs do teste em `models/preds_teste.parquet`. Nada é ajustado olhando o teste.
 - A política (`src.politica`) **não abre o `teste.parquet`**: escolhe tudo na validação e só confirma nas PDs salvas.
-- `data/` e `models/` ficam fora do Git (tamanho). Os resultados reproduzem com a semente 42: as Etapas 1 a 5 foram regeradas em uma segunda máquina com relatórios idênticos.
+- `data/` e `models/` ficam fora do Git (tamanho), exceto `models/lgbm_final.txt`, o modelo final. Os resultados reproduzem com a semente 42: as Etapas 1 a 5 foram regeradas em uma segunda máquina com relatórios idênticos.
 - `genero` e `estado_civil` não são features: ficam na base só para a checagem de justiça.
+
+## Carregar o modelo final
+```python
+import lightgbm as lgb
+modelo = lgb.Booster(model_file="models/lgbm_final.txt")
+pds = modelo.predict(X)  # X com as mesmas 114 features, na mesma ordem do treino
+```

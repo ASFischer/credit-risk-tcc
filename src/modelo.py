@@ -1,6 +1,6 @@
 """Treino do LightGBM (Etapas 4 e 5): separa features e alvo, treina com early stopping e define o espaço do tuning.
 
-REGRA (decisão 29): nada aqui lê teste.parquet; a única leitura é a de src/avaliacao.py.
+REGRA: nada aqui lê teste.parquet; a única leitura é a de src/avaliacao.py.
 """
 import sys  # escolhe o bloco do pipeline pelo argumento da linha de comando
 
@@ -28,7 +28,7 @@ def treinar(treino, validacao, params):
 
 
 def espaco(trial):
-    """Espaço de busca do Optuna (decisão 34): sorteia os 8 hiperparâmetros de uma tentativa."""
+    """Espaço de busca do Optuna: sorteia os 8 hiperparâmetros de uma tentativa."""
     return {
         "num_leaves": trial.suggest_int("num_leaves", 16, 256, log=True),  # tamanho de cada árvore
         "min_child_samples": trial.suggest_int("min_child_samples", 50, 1000, log=True),  # mínimo de clientes por folha
@@ -149,7 +149,7 @@ if __name__ == "__main__":
         study = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=config.SEMENTE))
         study.optimize(objetivo, n_trials=config.N_TENTATIVAS, callbacks=[progresso])
 
-        # 2) escolha: entre as tentativas empatadas com a melhor (dentro do ruído), a de menor gap (decisão 38)
+        # 2) escolha: entre as tentativas empatadas com a melhor (dentro do ruído), a de menor gap
         trials = pd.DataFrame([{"numero": t.number, **t.params, "auc_validacao": t.value, **t.user_attrs}
                                for t in study.trials])
         trials["gap"] = trials["auc_treino"] - trials["auc_validacao"]  # quanto o modelo decorou o treino
@@ -170,7 +170,7 @@ if __name__ == "__main__":
                   "final_monotono": treinar(treino, validacao, {**params, "monotone_constraints": restricao,
                                                                 "monotone_constraints_method": "advanced"})}
         auc = {nome: avaliacao.metricas(y_va, m.predict_proba(X_va)[:, 1])["auc"] for nome, m in finais.items()}
-        adotado = "final_monotono" if auc["final"] - auc["final_monotono"] < config.RUIDO_AUC else "final"  # decisão 40
+        adotado = "final_monotono" if auc["final"] - auc["final_monotono"] < config.RUIDO_AUC else "final"
         final = finais[adotado]
         final.booster_.save_model(str(config.MODELOS / "lgbm_final.txt"))
 

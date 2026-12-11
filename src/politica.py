@@ -1,6 +1,6 @@
 """Política de score (Etapa 6): PD → score na escala PDO, 5 faixas pelos cortes de PD e a decisão de cada faixa.
 
-REGRA (decisões 29 e 42): este módulo NÃO lê teste.parquet. Tudo é escolhido na validação e só confirmado
+REGRA: este módulo NÃO lê teste.parquet. Tudo é escolhido na validação e só confirmado
 com models/preds_teste.parquet (as PDs do teste salvas por src/avaliacao.py). A PD não é recalibrada.
 """
 import numpy as np  # log e contas
@@ -83,7 +83,7 @@ if __name__ == "__main__":
     t_va.to_csv(config.REPORTS_06 / "faixas_validacao.csv", index=False)
     curva_aprovacao(y_va, p_va).to_csv(config.REPORTS_06 / "curva_aprovacao.csv", index=False)
 
-    # 3) os mesmos cortes no teste, com as PDs já salvas: só registra (sem assert de ordem, decisão 42)
+    # 3) os mesmos cortes no teste, com as PDs já salvas: só registra (sem assert de ordem)
     preds = pd.read_parquet(config.MODELOS / "preds_teste.parquet")
     t_te = tabela(preds[config.ALVO], preds["pd_final"])
     assert t_te["n"].sum() == len(preds)  # ninguém perdido

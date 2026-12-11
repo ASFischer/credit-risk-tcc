@@ -101,11 +101,11 @@ FORA_DO_MODELO = ["genero", "estado_civil"]  # guardadas na base só para a chec
 
 # ---- Etapa 3: divisão treino/validação/teste ----
 SEMENTE = 42  # torna a divisão reproduzível
-PROPORCOES = (0.70, 0.15, 0.15)  # treino, validação, teste (decisão 23)
+PROPORCOES = (0.70, 0.15, 0.15)  # treino, validação, teste
 
 # ---- Etapa 4: baseline LightGBM ----
 FEATURES_FORA = ["id_cliente", ALVO] + FORA_DO_MODELO  # colunas que não entram como features
-# Padrões do LightGBM (baseline honesto); só fixa o que precisa de valor (decisão 33)
+# Padrões do LightGBM (baseline honesto); só fixa o que precisa de valor
 PARAMS_BASE = dict(
     objective="binary",  # classificação binária
     metric="auc",  # único critério do early stopping (sem eval_metric no fit, senão o logloss também pararia)
@@ -116,7 +116,7 @@ PARAMS_BASE = dict(
     verbose=-1,  # sem log
 )
 
-# Achadas no baseline da Etapa 4 (124 features) e removidas na Etapa 2 (decisão 36): sem uso pelo modelo
+# Achadas no baseline da Etapa 4 (124 features) e removidas na Etapa 2: sem uso pelo modelo
 _SEM_USO = "baseline da Etapa 4: gain 0 (nunca usada em um corte)"
 _SHAP_ZERO = "baseline da Etapa 4: |SHAP| médio < 0,0001 na validação"
 REMOVIDAS_ETAPA_04 = {
@@ -127,10 +127,10 @@ REMOVIDAS_ETAPA_04 = {
 }
 
 # ---- Etapa 5: tuning, modelo final e teste ----
-N_TENTATIVAS = 100  # tentativas do Optuna (decisão 38)
-LR_FINAL = 0.02  # learning_rate do modelo final; na busca fica o 0,05 de PARAMS_BASE (decisão 39)
-MONOTONAS = ["score_externo_1", "score_externo_2", "score_externo_3"]  # score maior -> PD nunca sobe (decisão 40)
-RUIDO_AUC = 0.002  # diferença de AUC menor que isto não conta (decisões 38 e 40)
+N_TENTATIVAS = 100  # tentativas do Optuna
+LR_FINAL = 0.02  # learning_rate do modelo final; na busca fica o 0,05 de PARAMS_BASE
+MONOTONAS = ["score_externo_1", "score_externo_2", "score_externo_3"]  # score maior -> PD nunca sobe
+RUIDO_AUC = 0.002  # diferença de AUC menor que isto não conta
 
 # ---- Etapa 6: política de score (respostas do usuário em 2026-12-11) ----
 # Escala PDO: score = SCORE_BASE + PDO/ln(2) × ln(odds / ODDS_BASE), com odds = (1 − PD) / PD (bons por mau)
