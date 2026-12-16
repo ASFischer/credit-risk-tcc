@@ -7,3 +7,5 @@ __pycache__/
 .pytest_cache/
 *.parquet
 .claude/
+/apresentacao/*
+!/apresentacao/apresentacao_modelo.pdf
