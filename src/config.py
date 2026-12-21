@@ -112,7 +112,11 @@ N_VIZINHOS = 500  # vizinhos usados na média do alvo
 JANELAS_DIAS = [90, 180, 365]  # parcelas com vencimento nos últimos N dias
 ULTIMOS_N = [3, 5]  # agregados dos N pedidos anteriores mais recentes
 ORDEM_GRUPOS = ["dia0", "anteriores", "parcelas", "bureau", "vizinhos"]  # ordem da ablação gulosa
-GRUPOS_REJEITADOS = {}  # grupo -> motivo; preenchido à mão com o resultado de reports/etapa_04/ablacao.csv
+# grupo -> motivo; resultado de reports/etapa_04/ablacao.csv (decisão do usuário em 2026-12-21)
+GRUPOS_REJEITADOS = {
+    "dia0": "ablação: melhora o AUC em só 3 de 5 folds (regra: 4 de 5)",
+    "vizinhos": "ablação: piora o AUC em 5 de 5 folds e na validação",
+}
 
 # ---- Etapa 4: baseline LightGBM ----
 FEATURES_FORA = ["id_cliente", ALVO] + FORA_DO_MODELO  # colunas que não entram como features
@@ -135,14 +139,17 @@ REMOVIDAS_ETAPA_04 = {
     **{f: _SHAP_ZERO for f in ["dias_vencido_bur_max", "moda_estado_emergencia", "qtd_solicitacoes_bureau_hora",
                                "regiao_registro_diferente_trabalho", "flag_documento_5", "possui_carro",
                                "regiao_registro_diferente_moradia", "flag_documento_8"]},
+    # baseline com as features novas (164 features, PLANO_MELHORIA_MODELO): |SHAP| médio < 0,0001
+    **{f: "baseline com as features novas (164): |SHAP| médio < 0,0001 na validação"
+       for f in ["cidade_registro_diferente_trabalho", "tem_email"]},
 }
 
 # ---- Etapa 5: tuning, modelo final e teste ----
 N_TENTATIVAS = 100  # tentativas do Optuna
 LR_FINAL = 0.02  # learning_rate do modelo final; na busca fica o 0,05 de PARAMS_BASE
 # feature -> sentido da restrição monotônica: -1 = valor maior, PD nunca sobe; +1 = valor maior, PD nunca desce
-MONOTONAS = {"score_externo_1": -1, "score_externo_2": -1, "score_externo_3": -1, "score_ext_media": -1,
-             "score_ext_min": -1, "score_ext_produto": -1, "credito_score3": 1}
+# (score_ext_* e credito_score3 eram do grupo dia0, rejeitado na ablação)
+MONOTONAS = {"score_externo_1": -1, "score_externo_2": -1, "score_externo_3": -1}
 RUIDO_AUC = 0.002  # diferença de AUC menor que isto não conta
 
 # ---- Etapa 6: política de score (respostas do usuário em 2026-12-11) ----

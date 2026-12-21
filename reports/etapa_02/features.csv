@@ -20,7 +20,7 @@ base_modelo,idade_carro,base,aplicacao_treino,coluna original,numerica,False,65.
 base_modelo,tem_telefone_trabalho,base,aplicacao_treino,coluna original,numerica,False,0.0,81.99,sem_emprego,1.0,,descartar,baseline da Etapa 4: gain 0 (nunca usada em um corte)
 base_modelo,flag_telefone_trabalho,base,aplicacao_treino,coluna original,numerica,False,0.0,80.06,tem_telefone_residencial,0.293,,manter,
 base_modelo,tem_telefone_residencial,base,aplicacao_treino,coluna original,numerica,False,0.0,71.89,flag_telefone_trabalho,0.293,,manter,
-base_modelo,tem_email,base,aplicacao_treino,coluna original,numerica,False,0.0,94.33,dias_desde_nascimento,0.088,,manter,
+base_modelo,tem_email,base,aplicacao_treino,coluna original,numerica,False,0.0,94.33,dias_desde_nascimento,0.088,,descartar,"baseline com as features novas (164): |SHAP| médio < 0,0001 na validação"
 base_modelo,tipo_ocupacao,base,aplicacao_treino,coluna original,categorica,False,31.35,31.35,,,,manter,
 base_modelo,qtd_membros_familia,base,aplicacao_treino,coluna original,numerica,False,0.0,51.5,qtd_filhos,0.879,,manter,
 base_modelo,rating_regiao_cliente,base,aplicacao_treino,coluna original,numerica,False,0.0,73.81,populacao_relativa_regiao,0.533,,manter,
@@ -28,7 +28,7 @@ base_modelo,regiao_registro_diferente_moradia,base,aplicacao_treino,coluna origi
 base_modelo,regiao_registro_diferente_trabalho,base,aplicacao_treino,coluna original,numerica,False,0.0,94.92,regiao_moradia_diferente_trabalho,0.861,,descartar,"baseline da Etapa 4: |SHAP| médio < 0,0001 na validação"
 base_modelo,regiao_moradia_diferente_trabalho,base,aplicacao_treino,coluna original,numerica,False,0.0,95.93,regiao_registro_diferente_trabalho,0.861,,manter,
 base_modelo,cidade_registro_diferente_moradia,base,aplicacao_treino,coluna original,numerica,False,0.0,92.18,cidade_registro_diferente_trabalho,0.44,,manter,
-base_modelo,cidade_registro_diferente_trabalho,base,aplicacao_treino,coluna original,numerica,False,0.0,76.95,cidade_moradia_diferente_trabalho,0.826,,manter,
+base_modelo,cidade_registro_diferente_trabalho,base,aplicacao_treino,coluna original,numerica,False,0.0,76.95,cidade_moradia_diferente_trabalho,0.826,,descartar,"baseline com as features novas (164): |SHAP| médio < 0,0001 na validação"
 base_modelo,cidade_moradia_diferente_trabalho,base,aplicacao_treino,coluna original,numerica,False,0.0,82.04,cidade_registro_diferente_trabalho,0.826,,manter,
 base_modelo,tipo_organizacao,base,aplicacao_treino,coluna original,categorica,False,18.01,22.11,,,,manter,
 base_modelo,score_externo_1,base,aplicacao_treino,coluna original,numerica,False,56.38,56.38,score_ext_media,0.742,,manter,
@@ -73,12 +73,12 @@ base_modelo,anuidade_renda,base,aplicacao_treino,`valor_anuidade` ÷ `renda_tota
 base_modelo,anuidade_credito,base,aplicacao_treino,`valor_anuidade` ÷ `valor_emprestimo` (prazo implícito),numerica,False,0.0,9.51,valor_emprestimo,0.559,,manter,
 base_modelo,renda_por_pessoa,base,aplicacao_treino,`renda_total` ÷ `qtd_membros_familia`,numerica,False,0.0,7.93,renda_total,0.862,,manter,
 base_modelo,emprego_idade,base,aplicacao_treino,`dias_desde_emprego_atual` ÷ `dias_desde_nascimento`,numerica,False,18.01,18.01,dias_desde_emprego_atual,0.955,,manter,
-base_modelo,credito_bens,dia0,aplicacao_treino,`valor_emprestimo` ÷ `preco_bens` (quanto do bem é financiado),numerica,False,0.09,35.19,entrada_bens,0.706,,manter,
-base_modelo,entrada_bens,dia0,aplicacao_treino,`preco_bens` − `valor_emprestimo` (entrada paga pelo cliente),numerica,False,0.09,35.19,credito_bens,0.706,,manter,
-base_modelo,score_ext_media,dia0,aplicacao_treino,média de `score_externo_1..3` (ignora nulos),numerica,False,0.06,0.06,score_ext_produto,0.931,,manter,
-base_modelo,score_ext_min,dia0,aplicacao_treino,mínimo de `score_externo_1..3` (ignora nulos),numerica,False,0.06,0.29,score_ext_produto,0.918,,manter,
-base_modelo,score_ext_produto,dia0,aplicacao_treino,`score_externo_1` × `score_externo_2` × `score_externo_3` (nulo se faltar algum),numerica,False,64.36,64.36,score_ext_media,0.931,,manter,
-base_modelo,credito_score3,dia0,aplicacao_treino,credito_renda (`valor_emprestimo` ÷ `renda_total`) ÷ `score_externo_3`,numerica,False,19.83,19.83,score_externo_3,0.142,,manter,
+base_modelo,credito_bens,dia0,aplicacao_treino,`valor_emprestimo` ÷ `preco_bens` (quanto do bem é financiado),numerica,False,0.09,35.19,entrada_bens,0.706,,descartar,ablação: melhora o AUC em só 3 de 5 folds (regra: 4 de 5)
+base_modelo,entrada_bens,dia0,aplicacao_treino,`preco_bens` − `valor_emprestimo` (entrada paga pelo cliente),numerica,False,0.09,35.19,credito_bens,0.706,,descartar,ablação: melhora o AUC em só 3 de 5 folds (regra: 4 de 5)
+base_modelo,score_ext_media,dia0,aplicacao_treino,média de `score_externo_1..3` (ignora nulos),numerica,False,0.06,0.06,score_ext_produto,0.931,,descartar,ablação: melhora o AUC em só 3 de 5 folds (regra: 4 de 5)
+base_modelo,score_ext_min,dia0,aplicacao_treino,mínimo de `score_externo_1..3` (ignora nulos),numerica,False,0.06,0.29,score_ext_produto,0.918,,descartar,ablação: melhora o AUC em só 3 de 5 folds (regra: 4 de 5)
+base_modelo,score_ext_produto,dia0,aplicacao_treino,`score_externo_1` × `score_externo_2` × `score_externo_3` (nulo se faltar algum),numerica,False,64.36,64.36,score_ext_media,0.931,,descartar,ablação: melhora o AUC em só 3 de 5 folds (regra: 4 de 5)
+base_modelo,credito_score3,dia0,aplicacao_treino,credito_renda (`valor_emprestimo` ÷ `renda_total`) ÷ `score_externo_3`,numerica,False,19.83,19.83,score_externo_3,0.142,,descartar,ablação: melhora o AUC em só 3 de 5 folds (regra: 4 de 5)
 base_modelo,id_bureau_bur_qtd,base,bureau_credito,nº de linhas `id_bureau` por cliente,numerica,False,14.32,14.32,consumo_bur_soma,0.932,,manter,
 base_modelo,ativo_bur_pct,base,bureau_credito,% de linhas com `ativo` por cliente (`ativo` = 1 se `status_credito` = Active),numerica,False,14.32,15.07,dias_desde_credito_bur_media,0.5,,manter,
 base_modelo,valor_credito_divida_bur_soma,base,bureau_credito,soma `valor_credito_divida` por cliente,numerica,False,14.32,25.06,valor_credito_divida_bat_soma,0.995,,manter,

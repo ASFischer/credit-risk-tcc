@@ -12,7 +12,7 @@ from src import config  # colunas fora do modelo e alvo
 
 
 def separar(df):
-    """Devolve X (features em ordem fixa; categóricas como category) e y (alvo)."""
+    """Devolve X (162 features, ordem fixa; categóricas como category) e y (alvo)."""
     return df.drop(columns=config.FEATURES_FORA), df[config.ALVO]  # id, alvo e sensíveis ficam fora
 
 
@@ -81,7 +81,7 @@ if __name__ == "__main__":
     X_tr, y_tr = separar(treino)
     X_va, y_va = separar(validacao)
     assert list(X_tr.columns) == list(X_va.columns)  # mesmas features, mesma ordem
-    print(f"{X_tr.shape[1]} features")
+    assert bloco == "ablacao" or X_tr.shape[1] == 162, X_tr.shape[1]  # 162 depois da ablação (a ablação vê todas)
 
     if bloco == "ablacao":  # ---------------- ablação gulosa dos grupos de features novas ----------------
         from src.split import folds  # os mesmos folds do vizinhos_alvo out-of-fold

@@ -7,7 +7,7 @@ aplicacao_treino,qtd_filhos,manter,feature direta,passou nos critérios na base 
 aplicacao_treino,renda_total,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,valor_emprestimo,manter,feature direta,passou nos critérios na base agregada (voltou por decisão do usuário)
 aplicacao_treino,valor_anuidade,manter,feature direta,passou nos critérios na base agregada
-aplicacao_treino,preco_bens,descartar,usada na agregação,"vira: credito_bens, entrada_bens (voltou por decisão do usuário)"
+aplicacao_treino,preco_bens,descartar,saiu,critério na base agregada: preco_bens (|r|=0.987 com valor_emprestimo); credito_bens (ablação: melhora o AUC em só 3 de 5 folds (regra: 4 de 5)); entrada_bens (ablação: melhora o AUC em só 3 de 5 folds (regra: 4 de 5))
 aplicacao_treino,tipo_acompanhante,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,tipo_renda,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,tipo_educacao,manter,feature direta,passou nos critérios na base agregada
@@ -24,7 +24,7 @@ aplicacao_treino,tem_telefone_trabalho,manter,saiu,critério na base agregada: t
 aplicacao_treino,flag_telefone_trabalho,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,flag_contato_celular,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.81%
 aplicacao_treino,tem_telefone_residencial,manter,feature direta,passou nos critérios na base agregada
-aplicacao_treino,tem_email,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,tem_email,manter,saiu,"critério na base agregada: tem_email (baseline com as features novas (164): |SHAP| médio < 0,0001 na validação)"
 aplicacao_treino,tipo_ocupacao,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,qtd_membros_familia,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,rating_regiao_cliente,manter,feature direta,passou nos critérios na base agregada
@@ -35,7 +35,7 @@ aplicacao_treino,regiao_registro_diferente_moradia,manter,saiu,"critério na bas
 aplicacao_treino,regiao_registro_diferente_trabalho,manter,saiu,"critério na base agregada: regiao_registro_diferente_trabalho (baseline da Etapa 4: |SHAP| médio < 0,0001 na validação)"
 aplicacao_treino,regiao_moradia_diferente_trabalho,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,cidade_registro_diferente_moradia,manter,feature direta,passou nos critérios na base agregada
-aplicacao_treino,cidade_registro_diferente_trabalho,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,cidade_registro_diferente_trabalho,manter,saiu,"critério na base agregada: cidade_registro_diferente_trabalho (baseline com as features novas (164): |SHAP| médio < 0,0001 na validação)"
 aplicacao_treino,cidade_moradia_diferente_trabalho,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,tipo_organizacao,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,score_externo_1,manter,feature direta,passou nos critérios na base agregada
