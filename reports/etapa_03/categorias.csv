@@ -114,6 +114,38 @@ moda_material_paredes,Monolithic,0.005802366473564158,,
 moda_material_paredes,Others,0.0052867038005732685,,
 moda_material_paredes,Wooden,0.017337415275693706,,
 moda_material_paredes,Mixed,0.007312189615204152,,
+tipo_contrato_ant_ultimo,Consumer loans,0.4190339919259304,,
+tipo_contrato_ant_ultimo,Cash loans,0.42632295349280164,,
+tipo_contrato_ant_ultimo,Revolving loans,0.10118137853821246,,
+combinacao_produto_ant_ultimo,POS mobile with interest,0.11417979438531616,,
+combinacao_produto_ant_ultimo,Cash,0.21927277626279285,,
+combinacao_produto_ant_ultimo,Cash X-Sell: middle,0.06538695605717816,,
+combinacao_produto_ant_ultimo,POS industry with interest,0.07052035473875413,,
+combinacao_produto_ant_ultimo,Cash Street: high,0.01710048918269789,,
+combinacao_produto_ant_ultimo,Cash X-Sell: high,0.023669381251248508,,
+combinacao_produto_ant_ultimo,POS mobile without interest,0.023697254909248015,,
+combinacao_produto_ant_ultimo,POS household with interest,0.13702690272557919,,
+combinacao_produto_ant_ultimo,Cash X-Sell: low,0.07297788225237739,,
+combinacao_produto_ant_ultimo,Card X-Sell,0.038368090236322164,,
+combinacao_produto_ant_ultimo,Card Street,0.0628132883018903,,
+combinacao_produto_ant_ultimo,POS industry without interest,0.008891696901842914,,
+combinacao_produto_ant_ultimo,Cash Street: middle,0.01218543415545139,,
+combinacao_produto_ant_ultimo,POS other with interest,0.019966830346980585,,
+combinacao_produto_ant_ultimo,POS household without interest,0.041838360657260855,,
+combinacao_produto_ant_ultimo,Cash Street: low,0.015730034331055437,,
+combinacao_produto_ant_ultimo,POS others without interest,0.0029127972609485405,,
+tipo_canal_ant_ultimo,Country-wide,0.2685905684832549,,
+tipo_canal_ant_ultimo,Credit and cash offices,0.38994318419377766,,
+tipo_canal_ant_ultimo,Contact center,0.06075063760992674,,
+tipo_canal_ant_ultimo,Regional / Local,0.07099885253441235,,
+tipo_canal_ant_ultimo,Stone,0.11982421013021644,,
+tipo_canal_ant_ultimo,AP+ (Cash loan),0.03293737253608477,,
+tipo_canal_ant_ultimo,Channel of corporate sales,0.0036282211496025682,,
+tipo_canal_ant_ultimo,Car dealer,0.00010684902233144567,,
+status_contrato_ant_ultimo,Approved,0.5775747130174629,,
+status_contrato_ant_ultimo,Canceled,0.2445216648006801,,
+status_contrato_ant_ultimo,Refused,0.10649131038711865,,
+status_contrato_ant_ultimo,Unused offer,0.01819220745434527,,
 tipo_contrato,(nunca vistas -> outros),,0.0,0.0
 possui_imovel,(nunca vistas -> outros),,0.0,0.0
 tipo_acompanhante,(nunca vistas -> outros),,0.0,0.0
@@ -124,3 +156,7 @@ tipo_ocupacao,(nunca vistas -> outros),,0.0,0.0
 tipo_organizacao,(nunca vistas -> outros),,0.0,0.0
 moda_tipo_casa,(nunca vistas -> outros),,0.0,0.0
 moda_material_paredes,(nunca vistas -> outros),,0.0,0.0
+tipo_contrato_ant_ultimo,(nunca vistas -> outros),,0.0,0.0
+combinacao_produto_ant_ultimo,(nunca vistas -> outros),,0.0,0.0
+tipo_canal_ant_ultimo,(nunca vistas -> outros),,0.0,0.0
+status_contrato_ant_ultimo,(nunca vistas -> outros),,0.0,0.0

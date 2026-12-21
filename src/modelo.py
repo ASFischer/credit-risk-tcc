@@ -12,7 +12,7 @@ from src import config  # colunas fora do modelo e alvo
 
 
 def separar(df):
-    """Devolve X (114 features, ordem fixa; categóricas como category) e y (alvo)."""
+    """Devolve X (features em ordem fixa; categóricas como category) e y (alvo)."""
     return df.drop(columns=config.FEATURES_FORA), df[config.ALVO]  # id, alvo e sensíveis ficam fora
 
 
@@ -62,7 +62,8 @@ def curva(m):
 
 # =====================================================================
 # PIPELINES DAS ETAPAS 4 E 5 (antes em src/pipeline_etapa_04.py e src/pipeline_etapa_05.py)
-# Rodar: .venv\Scripts\python -m src.modelo baseline            (Etapa 4, minutos)
+# Rodar: .venv\Scripts\python -m src.modelo ablacao             (grupos de features novas, ~30 min)
+#        .venv\Scripts\python -m src.modelo baseline            (Etapa 4, minutos)
 #        .venv\Scripts\python -W ignore -m src.modelo tuning    (Etapa 5, 1h a 1h45)
 # Um único bloco: o argumento escolhe a etapa; qualquer outro valor sai com a mensagem de uso.
 # =====================================================================
@@ -71,17 +72,54 @@ def curva(m):
 if __name__ == "__main__":
     from src import avaliacao  # métricas; importado só aqui para evitar import circular
 
-    bloco = sys.argv[1] if len(sys.argv) > 1 else ""  # "baseline" ou "tuning"
-    if bloco not in ("baseline", "tuning"):
-        sys.exit("uso: python -m src.modelo baseline|tuning")
+    bloco = sys.argv[1] if len(sys.argv) > 1 else ""  # "ablacao", "baseline" ou "tuning"
+    if bloco not in ("ablacao", "baseline", "tuning"):
+        sys.exit("uso: python -m src.modelo ablacao|baseline|tuning")
     config.MODELOS.mkdir(parents=True, exist_ok=True)  # cria models/ se não existir
     treino = pd.read_parquet(config.PROCESSED / "treino.parquet")  # só treino e validação
     validacao = pd.read_parquet(config.PROCESSED / "validacao.parquet")
     X_tr, y_tr = separar(treino)
     X_va, y_va = separar(validacao)
-    assert list(X_tr.columns) == list(X_va.columns) and X_tr.shape[1] == 114  # 114 features, mesma ordem
+    assert list(X_tr.columns) == list(X_va.columns)  # mesmas features, mesma ordem
+    print(f"{X_tr.shape[1]} features")
 
-    if bloco == "baseline":  # ---------------- ETAPA 4: baseline ----------------
+    if bloco == "ablacao":  # ---------------- ablação gulosa dos grupos de features novas ----------------
+        from src.split import folds  # os mesmos folds do vizinhos_alvo out-of-fold
+
+        config.REPORTS_04.mkdir(parents=True, exist_ok=True)
+        grupo_csv = pd.read_csv(config.REPORTS_02 / "features.csv").set_index("coluna")["grupo"]
+        grupo = {c: "vizinhos" if c == "vizinhos_alvo_media" else grupo_csv[c] for c in X_tr.columns}
+        partes_folds = folds(treino)
+
+        def medir(cols):
+            """AUC nos 5 folds do treino e, só para registro, na validação, com os parâmetros do baseline."""
+            d_tr, d_va = (df.drop(columns=[c for c in X_tr.columns if c not in cols]) for df in (treino, validacao))
+            aucs = [treinar(d_tr.iloc[tr], d_tr.iloc[va], config.PARAMS_BASE).best_score_["valid_1"]["auc"]
+                    for tr, va in partes_folds]
+            return aucs, treinar(d_tr, d_va, config.PARAMS_BASE).best_score_["valid_1"]["auc"]
+
+        aceitas = [c for c in X_tr.columns if grupo[c] == "base"]  # começa pelas features de antes
+        atual, auc_va = medir(aceitas)
+        linhas = [{"grupo": "base", "n_features": len(aceitas), **{f"auc_fold{i + 1}": a for i, a in enumerate(atual)},
+                   "auc_cv_media": np.mean(atual), "auc_validacao": auc_va, "folds_melhores": None, "decisao": "referência"}]
+        for g in config.ORDEM_GRUPOS:  # gulosa: cada grupo é medido sobre os aceitos antes dele
+            novas = [c for c in X_tr.columns if grupo[c] == g]
+            if not novas:  # grupo rejeitado antes ou sem feature que passou nos critérios
+                continue
+            aucs, auc_va = medir(aceitas + novas)
+            melhores = sum(a > b for a, b in zip(aucs, atual))  # folds em que o grupo melhorou o AUC
+            fica = melhores >= 4  # regra do plano: melhora em pelo menos 4 de 5 folds
+            linhas.append({"grupo": g, "n_features": len(novas), **{f"auc_fold{i + 1}": a for i, a in enumerate(aucs)},
+                           "auc_cv_media": np.mean(aucs), "auc_validacao": auc_va, "folds_melhores": melhores,
+                           "decisao": "fica" if fica else "sai"})
+            print(f"{g}: +{len(novas)} features | AUC CV {np.mean(aucs):.4f} (antes {np.mean(atual):.4f}) | "
+                  f"melhora em {melhores}/5 folds -> {'fica' if fica else 'sai'}", flush=True)
+            if fica:
+                aceitas, atual = aceitas + novas, aucs
+        pd.DataFrame(linhas).to_csv(config.REPORTS_04 / "ablacao.csv", index=False)
+        print("reports/etapa_04/ablacao.csv; grupos que saem vão para config.GRUPOS_REJEITADOS")
+
+    elif bloco == "baseline":  # ---------------- ETAPA 4: baseline ----------------
         config.REPORTS_04.mkdir(parents=True, exist_ok=True)  # cria reports/etapa_04 se não existir
 
         # 1) referência ingênua: só a média dos 3 scores externos (quanto maior o score, menor o risco)
@@ -132,6 +170,8 @@ if __name__ == "__main__":
         import optuna  # busca de hiperparâmetros (só a Etapa 5 precisa)
 
         config.REPORTS_05.mkdir(parents=True, exist_ok=True)  # cria reports/etapa_05 se não existir
+        # confere antes da busca (1h+): toda feature monotônica do config chegou ao modelo
+        assert set(config.MONOTONAS) <= set(X_tr.columns), set(config.MONOTONAS) - set(X_tr.columns)
 
         # 1) busca: cada tentativa treina um modelo (lr 0,05) e é avaliada pelo AUC da validação
         def objetivo(trial):
@@ -164,8 +204,7 @@ if __name__ == "__main__":
         # 3) modelo final (lr 0,02), sem e com restrição monotônica nos 3 scores externos
         params = {**config.PARAMS_BASE, **espaco(optuna.trial.FixedTrial(study.trials[escolhida].params)),
                   "learning_rate": config.LR_FINAL}
-        restricao = [-1 if c in config.MONOTONAS else 0 for c in X_tr.columns]  # lista na ordem das colunas
-        assert restricao.count(-1) == 3
+        restricao = [config.MONOTONAS.get(c, 0) for c in X_tr.columns]  # lista na ordem das colunas
         finais = {"final": treinar(treino, validacao, params),
                   "final_monotono": treinar(treino, validacao, {**params, "monotone_constraints": restricao,
                                                                 "monotone_constraints_method": "advanced"})}

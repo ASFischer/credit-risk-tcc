@@ -43,3 +43,35 @@ def test_cliente_sem_historico_fica_nulo():
     assert base.loc[1].drop(["id_cliente", "tem_atraso"]).isna().all()  # cliente 2: tudo nulo
     origem, texto = features.descrever("dias_vencido_bur_max")  # descrição gerada pelo agregar
     assert origem == "bureau_credito" and "`dias_vencido`" in texto
+    rec = features.agregar_bureau_recente(bureau)  # grupo "bureau"
+    assert rec.loc[1, "dias_desde_credito_bat_max"] == -100 and rec.loc[1, "divida_credito_bat"] == 0.5  # só o ativo
+    assert rec.loc[1, "id_bureau_b365_qtd"] == 2  # os 2 créditos abertos nos últimos 365 dias
+
+
+def test_janela_de_parcelas():
+    pag = pd.DataFrame({"id_aplicacao_anterior": [1, 1, 2], "numero_versao_parcela": [1, 1, 1],
+                        "numero_parcela": [1, 2, 1], "dias_parcela": [-400, -30, -500],
+                        "dias_entrada_pagamento": [-380, -30, -500], "valor_parcela_esperado": [10.0, 10.0, 10.0],
+                        "valor_pagamento_real": [10.0, 10.0, 10.0]})
+    r = features.agregar_pagamentos(pag, 365)  # só vencimentos a partir de -365
+    assert r.index.tolist() == [1] and r.loc[1, "atraso_parcela_pag365_max"] == 0  # a parcela atrasada (-400) ficou fora
+
+
+def _anteriores():
+    """Cliente 1: 3 pedidos, dois no mesmo dia (-20); cliente 2: 1 pedido."""
+    return pd.DataFrame({
+        "id_cliente": [1, 1, 1, 2], "id_aplicacao_anterior": [12, 10, 11, 20],
+        "dias_ate_decisao": [-20, -100, -20, -5], "status_contrato": ["Approved", "Refused", "Refused", "Approved"],
+        "valor_emprestimo": [12000.0, 0.0, 5000.0, 12000.0], "valor_aplicacao": [12000.0, 1000.0, 10000.0, 12000.0],
+        "valor_anuidade": [1200.0, 100.0, 500.0, 600.0], "qtd_pagamentos": [12.0, 0.0, 12.0, 24.0],
+        "tipo_contrato": ["a", "b", "c", "a"], "combinacao_produto": ["x"] * 4, "tipo_canal": ["y"] * 4})
+
+
+def test_ultimo_pedido_e_taxa_de_juros():
+    r = features.agregar_anteriores_recentes(_anteriores(), [3, 5])
+    assert r.loc[1, "tipo_contrato_ant_ultimo"] == "a"  # empate em -20: o maior id (12) é o último
+    assert abs(r.loc[1, "taxa_juros_ant_ultimo"] - 0.2) < 1e-9  # 1200 × 12 ÷ 12000 = 1,2 em 1 ano -> 20% a.a.
+    assert abs(r.loc[2, "taxa_juros_ant_ultimo"] - 0.1) < 1e-9  # 600 × 24 ÷ 12000 = 1,2 em 2 anos -> 10% a.a.
+    assert r.loc[1, "recusado_ant3_pct"] == 2 / 3 and r.loc[1, "recebeu_vs_pediu_ant_media"] == 0.5  # (1 + 0 + 0,5) ÷ 3
+    embaralhado = features.agregar_anteriores_recentes(_anteriores().sample(frac=1, random_state=1), [3, 5])
+    pd.testing.assert_frame_equal(r, embaralhado.loc[r.index])  # a ordem das linhas não muda o resultado

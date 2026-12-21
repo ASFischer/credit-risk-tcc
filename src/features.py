@@ -8,7 +8,10 @@ import pandas as pd  # tabelas
 
 # sigla usada no nome da feature -> tabela de origem
 SIGLAS = {"bur": "bureau_credito", "sbm": "saldo_bureau_mensal", "ant": "aplicacoes_anteriores",
-          "pag": "pagamentos", "pos": "pos", "car": "cartao"}
+          "pag": "pagamentos", "pos": "pos", "car": "cartao",
+          # features novas (PLANO_MELHORIA_MODELO): janelas de parcelas, últimos N pedidos, bureau ativo/recente
+          **{f"pag{d}": "pagamentos" for d in (90, 180, 365, 1000)},
+          **{f"ant{n}": "aplicacoes_anteriores" for n in (3, 5)}, "bat": "bureau_credito", "b365": "bureau_credito"}
 
 # estatística no nome -> (função do pandas, texto da descrição)
 ESTATISTICAS = {"media": ("mean", "média"), "max": ("max", "máximo"), "soma": ("sum", "soma"),
@@ -40,9 +43,29 @@ DERIVADAS = {
     "aprovado": "1 se `status_contrato` = Approved",
     "recusado": "1 se `status_contrato` = Refused",
     "ultima_por_contrato": "1 se `flag_ultima_aplicacao_por_contrato` = Y",
+    # features novas (PLANO_MELHORIA_MODELO)
+    "credito_bens": "`valor_emprestimo` ÷ `preco_bens` (quanto do bem é financiado)",
+    "entrada_bens": "`preco_bens` − `valor_emprestimo` (entrada paga pelo cliente)",
+    "score_ext_media": "média de `score_externo_1..3` (ignora nulos)",
+    "score_ext_min": "mínimo de `score_externo_1..3` (ignora nulos)",
+    "score_ext_produto": "`score_externo_1` × `score_externo_2` × `score_externo_3` (nulo se faltar algum)",
+    "credito_score3": "credito_renda (`valor_emprestimo` ÷ `renda_total`) ÷ `score_externo_3`",
+    "recebeu_vs_pediu": "`valor_emprestimo` ÷ `valor_aplicacao` (crédito recebido sobre o pedido)",
+    "taxa_juros": "(`valor_anuidade` × `qtd_pagamentos` ÷ `valor_emprestimo` − 1) ÷ (`qtd_pagamentos` ÷ 12): "
+                  "taxa anual aproximada (juros simples, ignora a amortização)",
+    "esperado": "`valor_parcela_esperado` da parcela",
+    "anuidade_maior_parcela": "`valor_anuidade` ÷ maior `valor_parcela_esperado` dos contratos anteriores do cliente",
 }
 
 DESCRICOES = {}  # feature agregada -> (tabela de origem, como é calculada); preenchido por agregar()
+GRUPOS = {}  # feature nova -> grupo da ablação (config.ORDEM_GRUPOS); quem não está aqui é do grupo "base"
+REGRAS_PAG = [("atraso_parcela", "media"), ("atraso_parcela", "max"),
+              ("parcela_atrasada", "media"), ("falta_pagar", "soma")]  # o que medir por contrato nos pagamentos
+
+
+def marcar(features, grupo):
+    """Registra o grupo da ablação de cada feature nova (vai para a coluna grupo do features.csv)."""
+    GRUPOS.update(dict.fromkeys(features, grupo))
 
 
 def dividir(a, b):
@@ -74,11 +97,23 @@ def features_treino(treino):
     t["anuidade_credito"] = dividir(t["valor_anuidade"], t["valor_emprestimo"])  # 1 ÷ prazo aproximado
     t["renda_por_pessoa"] = dividir(t["renda_total"], t["qtd_membros_familia"])  # renda dividida pela família
     t["emprego_idade"] = dividir(t["dias_desde_emprego_atual"], t["dias_desde_nascimento"])  # fração da vida empregado
-    return t  # treino + 5 razões
+    # grupo "dia0" (PLANO_MELHORIA_MODELO): bem financiado e combinações dos scores externos
+    scores = t[["score_externo_1", "score_externo_2", "score_externo_3"]]
+    t["credito_bens"] = dividir(t["valor_emprestimo"], t["preco_bens"])  # fração do bem financiada
+    t["entrada_bens"] = t["preco_bens"] - t["valor_emprestimo"]  # entrada paga pelo cliente
+    t["score_ext_media"], t["score_ext_min"] = scores.mean(axis=1), scores.min(axis=1)  # ignoram nulos
+    t["score_ext_produto"] = scores.prod(axis=1, skipna=False)  # nulo se faltar algum score
+    t["credito_score3"] = dividir(t["credito_renda"], t["score_externo_3"])  # comprometimento ÷ score
+    marcar(["credito_bens", "entrada_bens", "score_ext_media", "score_ext_min", "score_ext_produto",
+            "credito_score3"], "dia0")
+    return t  # treino + 11 razões
 
 
-def agregar_pagamentos(pag):
-    """Pagamento -> parcela -> contrato: atraso e saldo devedor de cada contrato anterior."""
+def agregar_pagamentos(pag, janela=None, regras=REGRAS_PAG):
+    """Pagamento -> parcela -> contrato: atraso e saldo devedor de cada contrato anterior.
+
+    janela: só as parcelas com vencimento (`dias_parcela`) nos últimos `janela` dias; o nome ganha a sigla pag<janela>.
+    """
     parcela = pag.groupby(["id_aplicacao_anterior", "numero_versao_parcela", "numero_parcela"]).agg(
         pago=("valor_pagamento_real", "sum"),  # pagamentos parciais somados (vazio dá 0)
         entrada=("dias_entrada_pagamento", "max"),  # data do último pagamento (vazio dá nulo)
@@ -88,9 +123,11 @@ def agregar_pagamentos(pag):
     parcela["atraso_parcela"] = (parcela["entrada"] - parcela["vencimento"]).clip(lower=0)  # antecipado conta 0
     parcela["falta_pagar"] = parcela["esperado"] - parcela["pago"]  # sem pagamento: falta tudo
     parcela["parcela_atrasada"] = (parcela["atraso_parcela"] > 0).astype(float).where(parcela["atraso_parcela"].notna())  # nulo se não pagou
-    regras = [("atraso_parcela", "media"), ("atraso_parcela", "max"),
-              ("parcela_atrasada", "media"), ("falta_pagar", "soma")]  # o que medir por contrato
-    return agregar(parcela, "id_aplicacao_anterior", regras, "pag", "contrato")  # 1 linha por contrato
+    sigla, nivel = "pag", "contrato"  # histórico inteiro
+    if janela:  # parcelas recentes: vencimento a no máximo `janela` dias antes do dia 0
+        parcela = parcela[parcela["vencimento"] >= -janela]
+        sigla, nivel = f"pag{janela}", f"contrato (vencimento nos últimos {janela} dias)"
+    return agregar(parcela, "id_aplicacao_anterior", regras, sigla, nivel)  # 1 linha por contrato
 
 
 def agregar_pos(pos):
@@ -131,6 +168,45 @@ def agregar_anteriores(ant, por_contrato):
     return agregar(ant, "id_cliente", regras, "ant", "cliente")  # 1 linha por cliente
 
 
+def agregar_anteriores_recentes(ant, ultimos_n):
+    """Grupo "anteriores": taxa de juros implícita, recebido ÷ pedido, os N pedidos mais recentes e o último pedido."""
+    # mais recente por último; o id desempata pedidos do mesmo dia (sem ele o "último" não se reproduz)
+    ant = ant.sort_values(["dias_ate_decisao", "id_aplicacao_anterior"], kind="stable")
+    ant["aprovado"] = (ant["status_contrato"] == "Approved").astype(float)  # pedido aprovado
+    ant["recusado"] = (ant["status_contrato"] == "Refused").astype(float)  # pedido recusado
+    ant["recebeu_vs_pediu"] = dividir(ant["valor_emprestimo"], ant["valor_aplicacao"])  # < 1: recebeu menos
+    total_pago = dividir(ant["valor_anuidade"] * ant["qtd_pagamentos"], ant["valor_emprestimo"])  # total ÷ crédito
+    ant["taxa_juros"] = dividir(total_pago - 1, ant["qtd_pagamentos"] / 12)  # 0 parcelas -> nulo
+    partes = [agregar(ant, "id_cliente", [("recebeu_vs_pediu", "media"), ("taxa_juros", "media")], "ant", "cliente")]
+    regras = [("aprovado", "pct"), ("recusado", "pct"), ("recebeu_vs_pediu", "media"), ("taxa_juros", "media"),
+              ("valor_anuidade", "media"), ("valor_anuidade", "max"), ("qtd_pagamentos", "media"),
+              ("qtd_pagamentos", "max")]  # o que medir nos N pedidos mais recentes
+    for n in ultimos_n:  # tail(n) pega os n últimos de cada cliente (ordem já é a do tempo)
+        partes.append(agregar(ant.groupby("id_cliente").tail(n), "id_cliente", regras, f"ant{n}",
+                              f"cliente ({n} pedidos mais recentes)"))
+    # último pedido: a linha inteira (groupby.last pularia nulos e misturaria pedidos)
+    cols = ["tipo_contrato", "combinacao_produto", "tipo_canal", "status_contrato", "taxa_juros"]
+    ultimo = ant.drop_duplicates("id_cliente", keep="last").set_index("id_cliente")[cols].add_suffix("_ant_ultimo")
+    for c in cols:
+        extra = f" ({DERIVADAS[c]})" if c in DERIVADAS else ""
+        DESCRICOES[f"{c}_ant_ultimo"] = ("aplicacoes_anteriores", f"`{c}` do pedido mais recente (maior "
+                                         f"`dias_ate_decisao`; empate: maior `id_aplicacao_anterior`){extra}")
+    cli = pd.concat(partes + [ultimo], axis=1)  # 1 linha por cliente
+    marcar(cli.columns, "anteriores")
+    return cli
+
+
+def agregar_parcelas_recentes(ant, por_contrato):
+    """Grupo "parcelas": contrato -> cliente (média e máximo) dos agregados de parcelas recentes e da maior parcela."""
+    ant = ant[["id_cliente", "id_aplicacao_anterior"]]  # só a ligação contrato -> cliente
+    for agregados in por_contrato:  # índice = id_aplicacao_anterior
+        ant = ant.join(agregados, on="id_aplicacao_anterior")  # contrato sem parcela na janela fica nulo
+    regras = [(c, e) for a in por_contrato for c in a.columns for e in ("media", "max")]
+    cli = agregar(ant, "id_cliente", regras, "ant", "cliente")  # 1 linha por cliente
+    marcar(cli.columns, "parcelas")
+    return cli
+
+
 def agregar_saldo_bureau(saldo):
     """Mês -> crédito do bureau: nº de meses, % de meses com atraso e pior status."""
     saldo = saldo.copy()  # não altera o DataFrame de quem chamou
@@ -155,6 +231,23 @@ def agregar_bureau(bureau, saldo_por_credito):
     cli["divida_credito_bur"] = dividir(cli["valor_credito_divida_bur_soma"], cli["valor_credito_total_bur_soma"])  # alavancagem
     DESCRICOES["divida_credito_bur"] = ("bureau_credito", "soma de `valor_credito_divida` ÷ soma de `valor_credito_total` por cliente")
     return cli  # 1 linha por cliente
+
+
+def agregar_bureau_recente(bureau):
+    """Grupo "bureau": crédito ativo mais recente, dívida ÷ crédito só dos ativos e créditos dos últimos 365 dias."""
+    ativos = agregar(bureau[bureau["status_credito"] == "Active"], "id_cliente",
+                     [("dias_desde_credito", "max"), ("valor_credito_divida", "soma"), ("valor_credito_total", "soma")],
+                     "bat", "cliente (só créditos ativos)")  # max de dias negativos = o mais recente
+    ativos["divida_credito_bat"] = dividir(ativos["valor_credito_divida_bat_soma"], ativos["valor_credito_total_bat_soma"])
+    DESCRICOES["divida_credito_bat"] = ("bureau_credito", "soma de `valor_credito_divida` ÷ soma de "
+                                        "`valor_credito_total` por cliente, só créditos ativos")
+    recentes = agregar(bureau[bureau["dias_desde_credito"] >= -365], "id_cliente",
+                       [("id_bureau", "qtd"), ("valor_credito_total", "soma")], "b365",
+                       "cliente (créditos abertos nos últimos 365 dias)")
+    cli = ativos.join(recentes, how="outer").reindex(bureau["id_cliente"].unique())  # todo cliente com bureau
+    cli[recentes.columns] = cli[recentes.columns].fillna(0)  # tem bureau, mas nada recente: 0, não nulo
+    marcar(cli.columns, "bureau")
+    return cli
 
 
 def montar_base(treino, *por_cliente):
@@ -205,33 +298,50 @@ if __name__ == "__main__":
     contagens[-2]["linhas_removidas"], contagens[-1]["linhas_removidas"] = fora_b, fora_s  # registra
     tratamento.checar_eventos(bureau, "bureau_credito"); tratamento.checar_eventos(saldo, "saldo_bureau_mensal")
     bureau_cli = agregar_bureau(bureau, agregar_saldo_bureau(saldo))  # 1 linha por cliente
+    bureau_rec = agregar_bureau_recente(bureau)  # grupo "bureau" (features novas)
     del bureau, saldo  # libera memória
 
     # 3) netos de aplicacoes_anteriores: uma tabela por vez, cada uma vira 1 linha por contrato
     por_contrato = []  # agregados de pagamentos, pos e cartão
+    parcelas_contrato = []  # grupo "parcelas": janelas recentes e maior parcela de cada contrato
     for nome, agregar_tabela in [("pagamentos", agregar_pagamentos), ("pos", agregar_pos),
                           ("cartao", agregar_cartao)]:  # tabela -> função de agregação
         df = carregar(nome)  # tabela limpa
         tratamento.checar_eventos(df, nome)  # nenhum evento depois do dia 0
         por_contrato.append(agregar_tabela(df))  # 1 linha por contrato (nome evita sobrescrever a função agregar)
+        if nome == "pagamentos":  # mesmos agregados nas janelas, pago − esperado em 1000 dias e a maior parcela
+            parcelas_contrato = [agregar_pagamentos(df, d) for d in config.JANELAS_DIAS] + [
+                agregar_pagamentos(df, 1000, [("falta_pagar", "media")]),
+                agregar_pagamentos(df, regras=[("esperado", "max")])]
         del df  # libera memória
 
     # 4) anteriores: contrato -> cliente, junto com os agregados dos netos
     anteriores = carregar("aplicacoes_anteriores")  # pedidos anteriores
     tratamento.checar_eventos(anteriores, "aplicacoes_anteriores")  # nenhum evento depois do dia 0
     anteriores_cli = agregar_anteriores(anteriores, por_contrato)  # 1 linha por cliente
-    del anteriores, por_contrato  # libera memória
+    anteriores_rec = agregar_anteriores_recentes(anteriores, config.ULTIMOS_N)  # grupo "anteriores"
+    parcelas_rec = agregar_parcelas_recentes(anteriores, parcelas_contrato)  # grupo "parcelas"
+    del anteriores, por_contrato, parcelas_contrato  # libera memória
 
     # 5) base por cliente e seleção pelos mesmos critérios da Etapa 1 (sem olhar o alvo)
-    base = montar_base(treino, bureau_cli, anteriores_cli)  # treino + histórico
+    base = montar_base(treino, bureau_cli, bureau_rec, anteriores_cli, anteriores_rec, parcelas_rec)  # treino + histórico
+    # pedido atual ÷ maior parcela já paga: só existe depois do join (cruza treino e anteriores)
+    base["anuidade_maior_parcela"] = dividir(base["valor_anuidade"], base["esperado_pag_max_ant_max"])
+    marcar(["anuidade_maior_parcela"], "parcelas")
     validacao = eda.validar_colunas(base.drop(columns=config.FORA_DO_MODELO), "base_modelo")  # mede e decide
     # features sem uso achadas no baseline da Etapa 4: saem aqui, e o motivo fica em features.csv
     sem_uso = validacao["coluna"].isin(config.REMOVIDAS_ETAPA_04)
     assert sem_uso.sum() == len(config.REMOVIDAS_ETAPA_04)  # todas existem na base
     validacao.loc[sem_uso, "decisao"] = "descartar"
     validacao.loc[sem_uso, "motivo"] = validacao.loc[sem_uso, "coluna"].map(config.REMOVIDAS_ETAPA_04)
+    # grupos rejeitados na ablação (reports/etapa_04/ablacao.csv) saem aqui
+    grupo = validacao["coluna"].map(lambda c: GRUPOS.get(c, "base"))  # grupo da ablação de cada feature
+    rejeitada = grupo.isin(config.GRUPOS_REJEITADOS)
+    validacao.loc[rejeitada, "decisao"] = "descartar"
+    validacao.loc[rejeitada, "motivo"] = grupo[rejeitada].map(config.GRUPOS_REJEITADOS)
+    validacao.insert(2, "grupo", grupo)  # ao lado do nome
     origem = validacao["coluna"].map(descrever)  # (tabela de origem, como é calculada)
-    validacao.insert(2, "origem", origem.str[0]); validacao.insert(3, "como_calculada", origem.str[1])  # ao lado do nome
+    validacao.insert(3, "origem", origem.str[0]); validacao.insert(4, "como_calculada", origem.str[1])  # ao lado do nome
     escolhidas = validacao.loc[validacao["decisao"] == "manter", "coluna"].tolist()  # "discutir" fica fora até o usuário decidir
 
     # 6) destino de cada coluna original (colunas que saíram e que ficaram)

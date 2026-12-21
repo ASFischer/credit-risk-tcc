@@ -85,6 +85,9 @@ VOLTAM = [
     "flag_ultima_aplicacao_por_contrato",  # quase constante por linha; reavaliado depois de agregar
     "flag_ultima_aplicacao_dia",  # quase constante por linha; reavaliado depois de agregar
     "dias_desde_atualizacao_credito",  # volta depois de remover as 17 linhas com valor > 0
+    # PLANO_MELHORIA_MODELO (2026-12-21): o bruto é redundante, mas as razões entre eles não
+    "preco_bens",  # credito_bens e entrada_bens no treino (o bruto cai de novo no |r| > 0,95)
+    "valor_emprestimo",  # nos anteriores: recebeu_vs_pediu e taxa de juros implícita
 ]
 
 # Saem por decisão do usuário (coluna -> motivo); valem para todas as tabelas
@@ -102,6 +105,14 @@ FORA_DO_MODELO = ["genero", "estado_civil"]  # guardadas na base só para a chec
 # ---- Etapa 3: divisão treino/validação/teste ----
 SEMENTE = 42  # torna a divisão reproduzível
 PROPORCOES = (0.70, 0.15, 0.15)  # treino, validação, teste
+
+# ---- PLANO_MELHORIA_MODELO: features novas (2026-12-21) ----
+N_FOLDS = 5  # folds do vizinhos_alvo (out-of-fold) e da ablação: os mesmos nos dois
+N_VIZINHOS = 500  # vizinhos usados na média do alvo
+JANELAS_DIAS = [90, 180, 365]  # parcelas com vencimento nos últimos N dias
+ULTIMOS_N = [3, 5]  # agregados dos N pedidos anteriores mais recentes
+ORDEM_GRUPOS = ["dia0", "anteriores", "parcelas", "bureau", "vizinhos"]  # ordem da ablação gulosa
+GRUPOS_REJEITADOS = {}  # grupo -> motivo; preenchido à mão com o resultado de reports/etapa_04/ablacao.csv
 
 # ---- Etapa 4: baseline LightGBM ----
 FEATURES_FORA = ["id_cliente", ALVO] + FORA_DO_MODELO  # colunas que não entram como features
@@ -129,7 +140,9 @@ REMOVIDAS_ETAPA_04 = {
 # ---- Etapa 5: tuning, modelo final e teste ----
 N_TENTATIVAS = 100  # tentativas do Optuna
 LR_FINAL = 0.02  # learning_rate do modelo final; na busca fica o 0,05 de PARAMS_BASE
-MONOTONAS = ["score_externo_1", "score_externo_2", "score_externo_3"]  # score maior -> PD nunca sobe
+# feature -> sentido da restrição monotônica: -1 = valor maior, PD nunca sobe; +1 = valor maior, PD nunca desce
+MONOTONAS = {"score_externo_1": -1, "score_externo_2": -1, "score_externo_3": -1, "score_ext_media": -1,
+             "score_ext_min": -1, "score_ext_produto": -1, "credito_score3": 1}
 RUIDO_AUC = 0.002  # diferença de AUC menor que isto não conta
 
 # ---- Etapa 6: política de score (respostas do usuário em 2026-12-11) ----
