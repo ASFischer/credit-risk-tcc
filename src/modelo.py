@@ -84,6 +84,8 @@ if __name__ == "__main__":
     assert bloco == "ablacao" or X_tr.shape[1] == 162, X_tr.shape[1]  # 162 depois da ablação (a ablação vê todas)
 
     if bloco == "ablacao":  # ---------------- ablação gulosa dos grupos de features novas ----------------
+        # com grupos já rejeitados, a ablação sobrescreveria ablacao.csv sem as linhas deles
+        assert not config.GRUPOS_REJEITADOS, "esvazie config.GRUPOS_REJEITADOS e rode src.features e src.split antes"
         from src.split import folds  # os mesmos folds do vizinhos_alvo out-of-fold
 
         config.REPORTS_04.mkdir(parents=True, exist_ok=True)

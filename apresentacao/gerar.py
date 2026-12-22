@@ -3,7 +3,7 @@
 Rodar da raiz: .venv\\Scripts\\python apresentacao/gerar.py
 Nada é re-treinado e o teste não é relido: tudo vem dos CSVs e das saídas já salvas nos notebooks.
 """
-import base64, io, json, subprocess, sys
+import base64, json, subprocess, sys, time
 from pathlib import Path
 
 import pandas as pd
@@ -76,13 +76,6 @@ def cols(*partes, w=None):
 # ---------- 3. dados ----------
 def ler(etapa, nome):
     return pd.read_csv(R / f"etapa_{etapa}" / f"{nome}.csv")
-
-
-def ler_main(etapa, nome):
-    """O mesmo CSV na 1ª versão do modelo (branch main), para o slide antes × depois."""
-    txt = subprocess.run(["git", "show", f"main:reports/etapa_{etapa}/{nome}.csv"], cwd=RAIZ, check=True,
-                         capture_output=True, text=True, encoding="utf-8").stdout
-    return pd.read_csv(io.StringIO(txt))
 
 
 resumo, filtro, trat = ler("01", "resumo"), ler("01", "filtro"), ler("02", "tratamento")
@@ -204,7 +197,7 @@ Código: github.com/ASFischer/credit-risk-tcc</p></div></section>""")
     # 8 seleção
     rem = feats[(feats.decisao == "descartar") & (feats.grupo == "base")][["coluna", "motivo"]].fillna("")
     rem["motivo"] = rem.motivo.where(rem.motivo != "", "redundante/sem informação (Etapa 2)").str.replace(
-        "baseline da Etapa 4: ", "Etapa 4: ").str.replace("baseline com as features novas (164): ", "2ª versão: ").str.replace(
+        "baseline da Etapa 4: ", "Etapa 4: ").str.replace("baseline com as features novas (164): ", "Etapa 4: ").str.replace(
         " na validação", "").str.replace(" (nunca usada em um corte)", "")  # motivo curto: uma linha por feature
     rem.columns = ["Feature descartada", "Motivo"]
     slide("2 · Features e tratamento", "Seleção: tirar o que o modelo não usa", cols(
@@ -215,7 +208,7 @@ Código: github.com/ASFischer/credit-risk-tcc</p></div></section>""")
         "modelo se comporta igual entre grupos (slide 20).</p>" +
         fig("02_2", "Mediana de % nulos das features por tabela de origem", h=52),
         tabela(rem), w="1fr 1fr"),
-        lead=f"Resultado: {n_feat} features entram no modelo (as features novas passam antes pela ablação, próximo slide).")
+        lead=f"Resultado: {n_feat} features entram no modelo (os grupos de features candidatas passam antes pela ablação, próximo slide).")
 
     # 9 distribuições derivadas
     slide("2 · Features e tratamento", "Como as features derivadas se distribuem", fig("02_1",
@@ -223,13 +216,13 @@ Código: github.com/ASFischer/credit-risk-tcc</p></div></section>""")
           fig("02_3", "% de nulos e % do valor mais frequente por feature, ordenado", h=60),
           lead="Caudas longas e muitos zeros: árvores lidam bem com isso sem transformar as variáveis.")
 
-    # 9b features novas e ablação (2ª versão do modelo)
+    # 9b grupos de features e ablação
     ab = ablacao.assign(auc_cv_media=ablacao.auc_cv_media.map(lambda x: br(x, 4)),
                         auc_validacao=ablacao.auc_validacao.map(lambda x: br(x, 4)),
                         folds_melhores=ablacao.folds_melhores.map(lambda x: "–" if pd.isna(x) else f"{int(x)}/5"))
     ab = ab[["grupo", "n_features", "auc_cv_media", "auc_validacao", "folds_melhores", "decisao"]]
     ab.columns = ["Grupo", "Features", "AUC CV (5 folds)", "AUC validação", "Folds melhores", "Decisão"]
-    slide("2 · Features e tratamento", "Features novas: cada grupo testado antes de entrar", cols(
+    slide("2 · Features e tratamento", "Grupos de features: cada um testado antes de entrar", cols(
         "<ul><li><b>anteriores</b>: taxa de juros implícita, recebido ÷ pedido, últimos 3 e 5 pedidos, categorias do último pedido.</li>"
         "<li><b>parcelas</b>: atraso nas parcelas dos últimos 90/180/365 dias, parcela atual ÷ maior parcela já cobrada.</li>"
         "<li><b>bureau</b>: crédito ativo mais recente, dívida ÷ crédito dos ativos, créditos do último ano.</li>"
@@ -254,7 +247,7 @@ Código: github.com/ASFischer/credit-risk-tcc</p></div></section>""")
                 "A proporção de maus é a mesma nas 3 partes, então diferenças de métrica vêm do modelo, não do sorteio."),
         "<ul><li><b>Treino (70%)</b>: ajusta as árvores.</li>"
         "<li><b>Validação (15%)</b>: early stopping, escolha do Optuna e cortes da política.</li>"
-        "<li><b>Teste (15%)</b>: lido só no fim, <b>uma vez por versão do modelo</b>. Se o arquivo de métricas já existe, o pipeline só confere.</li></ul>"
+        "<li><b>Teste (15%)</b>: lido só no fim, <b>uma vez</b>. Se o arquivo de métricas já existe, o pipeline só confere.</li></ul>"
         "<p><b>Período:</b> a base é um retrato de pedidos sem data absoluta; o recorte temporal é feito por cliente, "
         "mantendo só o histórico anterior ao dia 0 (slide 4). Não há validação fora do tempo: limitação registrada no fim.</p>"),
         lead="Separar antes de qualquer escolha evita que o modelo seja avaliado nos dados que o moldaram.")
@@ -441,43 +434,18 @@ Código: github.com/ASFischer/credit-risk-tcc</p></div></section>""")
                     f"(aprova {pct(ft.pct_clientes[:3].sum(), 0)})", h=52)),
         lead="Mostra o custo de cada ponto percentual extra de aprovação.")
 
-    # 22b 1ª × 2ª versão do modelo
-    mt0, m50 = ler_main("05", "teste_metricas").set_index("modelo").loc["final"], ler_main("05", "metricas")
-    cur0, ft0 = ler_main("06", "curva_aprovacao"), ler_main("06", "faixas_teste")
-    val0 = m50[m50.adotado & (m50.parte == "validacao")].auc.iloc[0]
-    val1 = m5[m5.adotado & (m5.parte == "validacao")].auc.iloc[0]
-    def inad60(c):  # inadimplência dos aprovados no ponto de 60% de aprovação
-        return c.loc[(c.pct_aprovados - 0.6).abs().idxmin(), "taxa_maus_aprovados"]
-    de = lambda f: f[f.faixa.isin(["D", "E"])].pct_maus.sum()  # % dos maus em D+E
-    vv = pd.DataFrame([("Features", "114", str(n_feat)), ("AUC validação", br(val0, 4), br(val1, 4)),
-                       *[(n, br(mt0[c], d), br(fin_t[c], d)) for n, c, d in linhas[:3] + [linhas[4]]],
-                       ("Inad. dos aprovados a 60% de aprovação", pct(inad60(cur0), 2), pct(inad60(curva), 2)),
-                       ("% dos maus em D+E", pct(de(ft0)), pct(de(ft)))],
-                      columns=["Teste (modelo final)", "1ª versão (main)", "2ª versão"])
-    vv["2ª versão"] = "<b>" + vv["2ª versão"] + "</b>"
-    slide("Avaliação final", "1ª × 2ª versão: o que as features novas trouxeram", cols(
-        tabela(vv),
-        "<p>A 2ª versão acrescenta os grupos <b>anteriores</b>, <b>parcelas</b> e <b>bureau</b> (slide 10) e repete o "
-        "tuning. O ganho é pequeno e consistente: AUC, KS e Brier melhoram no teste, a validação sobe "
-        f"{br(val1 - val0, 4)} (acima do ruído de {br(config.RUIDO_AUC)}) e a política aprova os mesmos ~60% com um pouco "
-        "menos de inadimplência.</p>"
-        "<p><b>Segunda leitura do teste.</b> O teste já tinha sido lido na 1ª versão. Na 2ª, todas as escolhas foram "
-        "feitas antes em treino e validação, sem meta para o teste; mesmo assim ele deixou de ser totalmente inédito, "
-        "e isso fica registrado.</p>"),
-        lead="Mesmo split, mesma semente: a diferença vem só das features novas e do novo tuning.")
-
     # 23 conclusão
     slide("Conclusão", "O que funcionou, limites e próximos passos", cols(
         "<h3>O que funcionou</h3><ul>"
         f"<li>Pipeline sem vazamento, reproduzível (semente 42, testes com pytest) e teste lido só depois das escolhas.</li>"
         f"<li>AUC {br(fin_t.auc)} · Gini {br(fin_t.gini)} · KS {br(fin_t.ks)} no teste, calibrado sem ajuste.</li>"
         f"<li>Tuning focado em robustez: gap {queda_gap} com AUC maior.</li>"
-        f"<li>{n_der} features derivadas, várias entre as mais importantes; grupos novos só entram se passam na ablação.</li>"
+        f"<li>{n_der} features derivadas, várias entre as mais importantes; grupos de features só entram se passam na ablação.</li>"
         "<li>Política simples e auditável: 5 faixas com taxa real dentro do intervalo de PD.</li></ul>",
         "<h3>Limites</h3><ul><li>Dados públicos do Kaggle, sem data absoluta: não há validação fora do tempo.</li>"
         "<li>Sem <i>reject inference</i>: só se observa quem já foi aprovado no passado.</li>"
         "<li>Leve subestimação da PD para homens.</li>"
-        "<li>O teste foi lido duas vezes (uma por versão do modelo).</li></ul>"
+        "<li>O teste já tinha sido lido com uma versão anterior do modelo.</li></ul>"
         "<h3>Próximos passos</h3><ul><li>Validação temporal e monitoramento de estabilidade (PSI).</li>"
         "<li>Política com custo/lucro por faixa, em vez de cortes fixos.</li>"
         "<li>Calibração por grupo, se o desvio persistir.</li></ul>"),
@@ -523,7 +491,16 @@ if __name__ == "__main__":
     html.write_text(f'<!DOCTYPE html><html lang="pt-br"><head><meta charset="utf-8"><title>Risco de crédito</title>'
                     f"<style>{CSS}</style></head><body>{''.join(SLIDES)}</body></html>", encoding="utf-8")
     pdf = AQUI / "apresentacao_modelo.pdf"
+    pdf.unlink(missing_ok=True)  # o PDF está no git: sem apagar, o assert abaixo passaria com o PDF antigo
+    # perfil próprio: com o Edge aberto, o headless não imprime nada (apresentacao/ fica fora do git)
     subprocess.run([str(EDGE), "--headless", "--disable-gpu", "--no-pdf-header-footer", "--print-to-pdf-no-header",
-                    f"--print-to-pdf={pdf}", html.as_uri()], check=True, capture_output=True, timeout=120)
+                    f"--user-data-dir={AQUI / 'perfil_edge'}", f"--print-to-pdf={pdf}", html.as_uri()],
+                   check=True, capture_output=True, timeout=120)
+    tamanho = -1  # o msedge.exe volta antes de o processo filho terminar o PDF: espera o tamanho parar de mudar
+    for _ in range(120):
+        time.sleep(1)
+        if pdf.exists() and pdf.stat().st_size == tamanho:
+            break
+        tamanho = pdf.stat().st_size if pdf.exists() else -1
     assert pdf.exists() and pdf.stat().st_size > 100_000, "PDF não gerado"
     print(f"{len(SLIDES)} slides, {len(USADAS)} figuras -> {pdf}")

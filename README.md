@@ -17,7 +17,7 @@ Base com **307.511 clientes** e **8,07% de inadimplentes**, dividida em treino (
 | Baseline (LightGBM com parâmetros padrão) | 0,786 | 0,572 | 0,433 | 0,277 | 0,0661 |
 | **Final (Optuna + restrição monotônica)** | **0,790** | **0,580** | **0,442** | **0,285** | **0,0658** |
 
-*Métricas no conjunto de teste, depois de todas as escolhas feitas em treino e validação. É a **segunda leitura** do teste: veja [Segunda versão do modelo](#segunda-versão-do-modelo-features-novas).*
+*Métricas no conjunto de teste, depois de todas as escolhas feitas em treino e validação. O teste já tinha sido lido com uma versão anterior do modelo; todas as escolhas desta foram feitas sem olhar para ele.*
 
 - **Calibração:** PD média de 8,00% contra taxa real de 8,07% no teste, sem nenhum ajuste de calibração.
 - **Interpretabilidade:** restrição monotônica nos 3 scores externos (score maior nunca aumenta a PD).
@@ -36,9 +36,9 @@ Score na escala PDO: 600 pontos = 50 bons para 1 mau; cada +20 pontos dobra a ch
 
 As faixas A e B aprovam **~60% dos clientes com 2,8% de inadimplência** (contra 8,07% da base). As faixas D e E concentram **57% dos inadimplentes** com 20% dos clientes.
 
-### Segunda versão do modelo (features novas)
+### Seleção de features (ablação)
 
-A primeira versão (114 features) está na branch `main`. A segunda acrescenta features inspiradas na solução vencedora do Home Credit no Kaggle ([PLANO_MELHORIA_MODELO.md](PLANO_MELHORIA_MODELO.md)), em grupos testados um a um (ablação gulosa, AUC em 5 folds do treino; o grupo fica se melhorar em pelo menos 4 de 5 folds, [reports/etapa_04/ablacao.csv](reports/etapa_04/ablacao.csv)):
+Além das agregações por cliente, foram testados grupos de features inspirados na solução vencedora do Home Credit no Kaggle, um grupo por vez (ablação gulosa, AUC em 5 folds do treino; o grupo fica se melhorar em pelo menos 4 de 5 folds, [reports/etapa_04/ablacao.csv](reports/etapa_04/ablacao.csv)):
 
 | Grupo | O que mede | Decisão |
 |---|---|---|
@@ -52,19 +52,7 @@ O modelo final tem **162 features**. A ablação é gulosa e depende da ordem do
 
 **Perfil de vizinhos.** A feature era lida como um perfil de cliente (a taxa de inadimplência de quem tem scores e prazo parecidos), não como recusa "por causa de outros". Ela piorou o AUC em todos os folds e na validação: o perfil é uma versão mais ruidosa do que os próprios scores já dizem. Estudar quais combinações de score e prazo concentram os maus fica como evolução, fora do modelo.
 
-**Segunda leitura do teste.** O teste já tinha sido lido com a primeira versão. Na segunda, todas as escolhas (features, ablação, hiperparâmetros, monotonia) foram feitas antes em treino e validação, sem meta para o teste. Mesmo assim, o teste deixou de ser totalmente inédito: quem conhece o primeiro resultado poderia, em tese, ter sido influenciado por ele.
-
-| Teste (modelo final) | 1ª versão (`main`) | 2ª versão |
-|---|---|---|
-| AUC | 0,787 | **0,790** |
-| KS | 0,438 | **0,442** |
-| Brier | 0,0661 | **0,0658** |
-| AUC na validação | 0,784 | **0,788** |
-| Inadimplência dos aprovados com 60% de aprovação | 2,92% | **2,86%** |
-| % de aprovação com inadimplência ≤ 2,8% | 55% | 55% |
-| % dos maus nas faixas D+E | 56,4% | **56,6%** |
-
-O ganho é pequeno e consistente: discriminação e calibração melhoram um pouco, e a curva de aprovação, medida em passos de 5%, não muda o ponto de 2,8%. **Justiça:** o AUC por gênero e por estado civil sobe em todos os grupos, e a PD dos homens continua um pouco abaixo da taxa real deles (9,4% contra 10,2%), como na primeira versão ([reports/etapa_05/teste_por_grupo.csv](reports/etapa_05/teste_por_grupo.csv)).
+**Justiça:** a PD dos homens fica um pouco abaixo da taxa real deles (9,4% contra 10,2%) ([reports/etapa_05/teste_por_grupo.csv](reports/etapa_05/teste_por_grupo.csv)).
 
 ---
 
@@ -79,7 +67,7 @@ CSVs brutos ──► 1. Entendimento ──► 2. Features ──► 3. Split �
 1. **Entendimento dos dados:** chaves, períodos e remoção de informação posterior ao pedido (evita vazamento).
 2. **Tratamento e features:** as tabelas de histórico (bureau, pedidos anteriores, parcelas, cartão) são agregadas em uma linha por cliente, também em janelas recentes; 162 features entram no modelo.
 3. **Divisão:** treino / validação / teste estratificados, com semente fixa.
-4. **Ablação e baseline:** cada grupo de features novas é testado em 5 folds do treino; depois, LightGBM com parâmetros padrão, para servir de referência.
+4. **Ablação e baseline:** cada grupo de features candidatas é testado em 5 folds do treino; depois, LightGBM com parâmetros padrão, para servir de referência.
 5. **Tuning e teste:** 100 tentativas no Optuna; entre as melhores, escolhe a de menor gap treino × validação. O teste só é lido depois de todas as escolhas.
 6. **Política:** converte a PD em score e define os cortes das faixas só na validação; o teste apenas confirma.
 
@@ -145,6 +133,6 @@ python -m venv .venv
 ```
 
 - A ablação leva ~40 min e o tuning de 1h a 1h45; nenhum dos dois retoma se for interrompido. A ablação roda com todos os grupos (`config.GRUPOS_REJEITADOS` vazio); os grupos que saem vão para esse dicionário e o pipeline roda de novo a partir de `src.features`.
-- **O teste é lido uma vez por versão do modelo.** Se `reports/etapa_05/teste_metricas.csv` já existe, `src.avaliacao` só confere que o resultado se repete, sem reescrever nada.
+- **O teste é lido uma vez.** Se `reports/etapa_05/teste_metricas.csv` já existe, `src.avaliacao` só confere que o resultado se repete, sem reescrever nada.
 - A política não abre o conjunto de teste: os cortes são escolhidos na validação.
-- Com a semente 42, os resultados se repetem: na primeira versão, as etapas 1 a 5 foram rodadas de novo em outra máquina e geraram relatórios idênticos (a segunda versão não passou por essa conferência).
+- A semente 42 fixa a divisão dos dados, os folds e o modelo.

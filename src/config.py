@@ -85,7 +85,7 @@ VOLTAM = [
     "flag_ultima_aplicacao_por_contrato",  # quase constante por linha; reavaliado depois de agregar
     "flag_ultima_aplicacao_dia",  # quase constante por linha; reavaliado depois de agregar
     "dias_desde_atualizacao_credito",  # volta depois de remover as 17 linhas com valor > 0
-    # PLANO_MELHORIA_MODELO (2026-12-21): o bruto é redundante, mas as razões entre eles não
+    # (2026-12-21) o bruto é redundante, mas as razões entre eles não
     "preco_bens",  # credito_bens e entrada_bens no treino (o bruto cai de novo no |r| > 0,95)
     "valor_emprestimo",  # nos anteriores: recebeu_vs_pediu e taxa de juros implícita
 ]
@@ -106,7 +106,7 @@ FORA_DO_MODELO = ["genero", "estado_civil"]  # guardadas na base só para a chec
 SEMENTE = 42  # torna a divisão reproduzível
 PROPORCOES = (0.70, 0.15, 0.15)  # treino, validação, teste
 
-# ---- PLANO_MELHORIA_MODELO: features novas (2026-12-21) ----
+# ---- grupos de features candidatas e ablação (2026-12-21) ----
 N_FOLDS = 5  # folds do vizinhos_alvo (out-of-fold) e da ablação: os mesmos nos dois
 N_VIZINHOS = 500  # vizinhos usados na média do alvo
 JANELAS_DIAS = [90, 180, 365]  # parcelas com vencimento nos últimos N dias
@@ -139,7 +139,7 @@ REMOVIDAS_ETAPA_04 = {
     **{f: _SHAP_ZERO for f in ["dias_vencido_bur_max", "moda_estado_emergencia", "qtd_solicitacoes_bureau_hora",
                                "regiao_registro_diferente_trabalho", "flag_documento_5", "possui_carro",
                                "regiao_registro_diferente_moradia", "flag_documento_8"]},
-    # baseline com as features novas (164 features, PLANO_MELHORIA_MODELO): |SHAP| médio < 0,0001
+    # baseline com as features novas (164 features): |SHAP| médio < 0,0001
     **{f: "baseline com as features novas (164): |SHAP| médio < 0,0001 na validação"
        for f in ["cidade_registro_diferente_trabalho", "tem_email"]},
 }

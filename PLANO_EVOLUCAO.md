@@ -18,7 +18,7 @@ público ou no repositório; a demo usa só as features já processadas de uma a
 
 ## Fase 1 — API de scoring (ML Engineer) · base de tudo
 - Novo pacote `app/` com **FastAPI**:
-  - `POST /score`: recebe as 114 features (JSON) → PD, score, faixa, decisão.
+  - `POST /score`: recebe as 162 features (JSON) → PD, score, faixa, decisão.
   - `GET /clientes/{id}`: score de um cliente de uma amostra do teste (parquet pequeno de features, sem alvo).
   - `GET /health`, `GET /modelo` (versão, métricas do `reports/etapa_05/teste_metricas.csv`).
 - Reusar: `politica.score`, `politica.faixas`, `config.REGRA`; categorias via `split.aplicar_categorias`

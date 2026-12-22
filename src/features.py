@@ -9,9 +9,8 @@ import pandas as pd  # tabelas
 # sigla usada no nome da feature -> tabela de origem
 SIGLAS = {"bur": "bureau_credito", "sbm": "saldo_bureau_mensal", "ant": "aplicacoes_anteriores",
           "pag": "pagamentos", "pos": "pos", "car": "cartao",
-          # features novas (PLANO_MELHORIA_MODELO): janelas de parcelas, últimos N pedidos, bureau ativo/recente
-          **{f"pag{d}": "pagamentos" for d in (90, 180, 365, 1000)},
-          **{f"ant{n}": "aplicacoes_anteriores" for n in (3, 5)}, "bat": "bureau_credito", "b365": "bureau_credito"}
+          # bureau ativo/recente; pag<N> e ant<N> caem em pag e ant no agregar
+          "bat": "bureau_credito", "b365": "bureau_credito"}
 
 # estatística no nome -> (função do pandas, texto da descrição)
 ESTATISTICAS = {"media": ("mean", "média"), "max": ("max", "máximo"), "soma": ("sum", "soma"),
@@ -43,7 +42,7 @@ DERIVADAS = {
     "aprovado": "1 se `status_contrato` = Approved",
     "recusado": "1 se `status_contrato` = Refused",
     "ultima_por_contrato": "1 se `flag_ultima_aplicacao_por_contrato` = Y",
-    # features novas (PLANO_MELHORIA_MODELO)
+    # grupos de features da ablação (anteriores, parcelas, bureau, dia0)
     "credito_bens": "`valor_emprestimo` ÷ `preco_bens` (quanto do bem é financiado)",
     "entrada_bens": "`preco_bens` − `valor_emprestimo` (entrada paga pelo cliente)",
     "score_ext_media": "média de `score_externo_1..3` (ignora nulos)",
@@ -85,7 +84,7 @@ def agregar(df, chave, regras, sigla, nivel):
             DESCRICOES[nome] = (origem, f"{texto} por {nivel} de [{interna}]")
         else:  # coluna original ou derivada linha a linha
             extra = f" (`{col}` = {DERIVADAS[col]})" if col in DERIVADAS else ""  # explica a derivada
-            DESCRICOES[nome] = (SIGLAS[sigla], f"{texto} `{col}` por {nivel}{extra}")
+            DESCRICOES[nome] = (SIGLAS.get(sigla) or SIGLAS[sigla.rstrip("0123456789")],f"{texto} `{col}` por {nivel}{extra}")
     return df.groupby(chave).agg(**saida)  # uma linha por valor da chave
 
 
@@ -97,7 +96,7 @@ def features_treino(treino):
     t["anuidade_credito"] = dividir(t["valor_anuidade"], t["valor_emprestimo"])  # 1 ÷ prazo aproximado
     t["renda_por_pessoa"] = dividir(t["renda_total"], t["qtd_membros_familia"])  # renda dividida pela família
     t["emprego_idade"] = dividir(t["dias_desde_emprego_atual"], t["dias_desde_nascimento"])  # fração da vida empregado
-    # grupo "dia0" (PLANO_MELHORIA_MODELO): bem financiado e combinações dos scores externos
+    # grupo "dia0" (rejeitado na ablação): bem financiado e combinações dos scores externos
     scores = t[["score_externo_1", "score_externo_2", "score_externo_3"]]
     t["credito_bens"] = dividir(t["valor_emprestimo"], t["preco_bens"])  # fração do bem financiada
     t["entrada_bens"] = t["preco_bens"] - t["valor_emprestimo"]  # entrada paga pelo cliente
