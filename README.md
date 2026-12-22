@@ -109,6 +109,8 @@ modelo = lgb.Booster(model_file="models/lgbm_final.txt")
 pds = modelo.predict(X)  # X com as mesmas 162 features, na mesma ordem do treino
 ```
 
+As categóricas de `X` precisam ser do tipo `category`, com as categorias do treino (o LightGBM recusa texto). Os arquivos `data/processed/{treino,validacao,teste}.parquet` já vêm assim; dados novos passam por `split.aplicar_categorias` com as categorias de [reports/etapa_03/categorias.csv](reports/etapa_03/categorias.csv) (a que nunca apareceu no treino vira `outros`).
+
 ---
 
 ## Reproduzir

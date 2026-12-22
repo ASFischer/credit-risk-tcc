@@ -28,6 +28,15 @@ def test_agregar_pagamentos():
     assert np.isnan(r.loc[2, "atraso_parcela_pag_max"]) and r.loc[2, "falta_pagar_pag_soma"] == 50  # sem pagamento
 
 
+def test_agregar_pos_pega_o_mes_mais_recente():
+    pos = pd.DataFrame({"id_aplicacao_anterior": [1, 1, 1], "mes_relativo": [-1, -3, -2],  # meses fora de ordem
+                        "dias_atraso_principal": [0, 5, 0], "dias_atraso_definido": [0, 2, 0],
+                        "qtd_parcelas_futuras": [4.0, 6.0, 5.0]})
+    r = features.agregar_pos(pos)
+    assert r.loc[1, "qtd_parcelas_futuras_pos_recente"] == 4  # valor do mês -1, não da última linha
+    assert r.loc[1, "mes_atrasado_pos_pct"] == 1 / 3 and r.loc[1, "dias_atraso_principal_pos_max"] == 5
+
+
 def test_cliente_sem_historico_fica_nulo():
     treino = pd.DataFrame({"id_cliente": [1, 2], "tem_atraso": [0, 1]})  # cliente 2 sem bureau
     bureau = pd.DataFrame({"id_cliente": [1, 1], "id_bureau": [10, 11], "status_credito": ["Active", "Closed"],

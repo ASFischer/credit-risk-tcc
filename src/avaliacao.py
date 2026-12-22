@@ -3,6 +3,8 @@ import numpy as np  # contas
 import pandas as pd  # tabelas
 from sklearn.metrics import average_precision_score, brier_score_loss, log_loss, roc_auc_score, roc_curve
 
+from src import config  # nome do alvo (config não importa nada: sem import circular)
+
 
 def ks(y, p):
     """KS: separação máxima entre inadimplentes e adimplentes, max |TPR − FPR|."""
@@ -34,7 +36,7 @@ def decis(y, p):
 
 def por_grupo(df, p, coluna):
     """Por valor de `coluna` (genero, estado_civil): n, AUC, PD média e taxa real (1ª checagem de justiça)."""
-    d = pd.DataFrame({"g": df[coluna].to_numpy(), "y": df["tem_atraso"].to_numpy(), "p": np.asarray(p)})
+    d = pd.DataFrame({"g": df[coluna].to_numpy(), "y": df[config.ALVO].to_numpy(), "p": np.asarray(p)})
     linhas = [{"coluna": coluna, "grupo": g, "n": len(x), "auc": roc_auc_score(x["y"], x["p"]) if x["y"].nunique() > 1 else np.nan,
                "pd_media": x["p"].mean(), "taxa_real": x["y"].mean()}  # AUC só existe com as duas classes
               for g, x in d.groupby("g", observed=True)]
@@ -53,7 +55,7 @@ def por_grupo(df, p, coluna):
 if __name__ == "__main__":
     import lightgbm as lgb  # carrega os modelos salvos
 
-    from src import config, modelo  # caminhos e separação X/y; importados só aqui para evitar import circular
+    from src import modelo  # separação X/y; importado só aqui para evitar import circular
 
     SAIDA = config.REPORTS_05 / "teste_metricas.csv"  # escrito por último: marca que o teste já foi lido
     reproducao = SAIDA.exists()  # decidido antes de abrir o teste

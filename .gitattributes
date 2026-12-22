@@ -1,0 +1,2 @@
+# modelos do LightGBM: o leitor não aceita CRLF; o git não pode converter as quebras de linha
+models/*.txt -text
