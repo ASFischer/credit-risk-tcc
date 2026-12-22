@@ -9,3 +9,4 @@ __pycache__/
 .claude/
 /apresentacao/*
 !/apresentacao/apresentacao_modelo.pdf
+!/apresentacao/gerar.py

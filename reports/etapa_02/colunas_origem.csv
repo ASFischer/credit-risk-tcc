@@ -5,9 +5,9 @@ aplicacao_treino,possui_carro,manter,saiu,"critério na base agregada: possui_ca
 aplicacao_treino,possui_imovel,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,qtd_filhos,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,renda_total,manter,feature direta,passou nos critérios na base agregada
-aplicacao_treino,valor_emprestimo,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,valor_emprestimo,manter,feature direta,passou nos critérios na base agregada (voltou por decisão do usuário)
 aplicacao_treino,valor_anuidade,manter,feature direta,passou nos critérios na base agregada
-aplicacao_treino,preco_bens,descartar,saiu,Etapa 1 (redundante): |r|=0.987 com valor_emprestimo
+aplicacao_treino,preco_bens,descartar,saiu,critério na base agregada: preco_bens (|r|=0.987 com valor_emprestimo); credito_bens (ablação: melhora o AUC em só 3 de 5 folds (regra: 4 de 5)); entrada_bens (ablação: melhora o AUC em só 3 de 5 folds (regra: 4 de 5))
 aplicacao_treino,tipo_acompanhante,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,tipo_renda,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,tipo_educacao,manter,feature direta,passou nos critérios na base agregada
@@ -24,7 +24,7 @@ aplicacao_treino,tem_telefone_trabalho,manter,saiu,critério na base agregada: t
 aplicacao_treino,flag_telefone_trabalho,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,flag_contato_celular,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.81%
 aplicacao_treino,tem_telefone_residencial,manter,feature direta,passou nos critérios na base agregada
-aplicacao_treino,tem_email,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,tem_email,manter,saiu,"critério na base agregada: tem_email (baseline com as features novas (164): |SHAP| médio < 0,0001 na validação)"
 aplicacao_treino,tipo_ocupacao,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,qtd_membros_familia,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,rating_regiao_cliente,manter,feature direta,passou nos critérios na base agregada
@@ -35,7 +35,7 @@ aplicacao_treino,regiao_registro_diferente_moradia,manter,saiu,"critério na bas
 aplicacao_treino,regiao_registro_diferente_trabalho,manter,saiu,"critério na base agregada: regiao_registro_diferente_trabalho (baseline da Etapa 4: |SHAP| médio < 0,0001 na validação)"
 aplicacao_treino,regiao_moradia_diferente_trabalho,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,cidade_registro_diferente_moradia,manter,feature direta,passou nos critérios na base agregada
-aplicacao_treino,cidade_registro_diferente_trabalho,manter,feature direta,passou nos critérios na base agregada
+aplicacao_treino,cidade_registro_diferente_trabalho,manter,saiu,"critério na base agregada: cidade_registro_diferente_trabalho (baseline com as features novas (164): |SHAP| médio < 0,0001 na validação)"
 aplicacao_treino,cidade_moradia_diferente_trabalho,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,tipo_organizacao,manter,feature direta,passou nos critérios na base agregada
 aplicacao_treino,score_externo_1,manter,feature direta,passou nos critérios na base agregada
@@ -121,25 +121,25 @@ aplicacao_treino,qtd_solicitacoes_bureau_trimestre,manter,feature direta,passou 
 aplicacao_treino,qtd_solicitacoes_bureau_ano,manter,feature direta,passou nos critérios na base agregada
 bureau_credito,status_credito,manter,usada na agregação,vira: ativo_bur_pct
 bureau_credito,moeda_credito,descartar,saiu,Etapa 1 (quase_constante): valor mais frequente em 99.92%
-bureau_credito,dias_desde_credito,manter,usada na agregação,"vira: dias_desde_credito_bur_max, dias_desde_credito_bur_media"
+bureau_credito,dias_desde_credito,manter,usada na agregação,"vira: dias_desde_credito_bur_max, dias_desde_credito_bur_media, dias_desde_credito_bat_max"
 bureau_credito,dias_vencido,discutir,saiu,"critério na base agregada: dias_vencido_bur_max (baseline da Etapa 4: |SHAP| médio < 0,0001 na validação)"
 bureau_credito,dias_ate_fim_credito,manter,usada na agregação,vira: dias_ate_fim_credito_bur_media
 bureau_credito,dias_ate_data_final_real,manter,saiu,não agregada nesta etapa
 bureau_credito,valor_maximo_credito_vencido,manter,saiu,não agregada nesta etapa
 bureau_credito,qtd_creditos_prorrogados,descartar,usada na agregação,vira: qtd_creditos_prorrogados_bur_max (voltou por decisão do usuário)
-bureau_credito,valor_credito_total,manter,usada na agregação,"vira: valor_credito_total_bur_soma, divida_credito_bur"
-bureau_credito,valor_credito_divida,manter,usada na agregação,"vira: valor_credito_divida_bur_soma, divida_credito_bur"
+bureau_credito,valor_credito_total,manter,usada na agregação,"vira: valor_credito_total_bur_soma, divida_credito_bur, valor_credito_total_bat_soma, divida_credito_bat, valor_credito_total_b365_soma"
+bureau_credito,valor_credito_divida,manter,usada na agregação,"vira: valor_credito_divida_bur_soma, divida_credito_bur, divida_credito_bat"
 bureau_credito,valor_credito_limite,manter,saiu,não agregada nesta etapa
 bureau_credito,valor_credito_vencido,descartar,usada na agregação,vira: valor_credito_vencido_bur_soma (voltou por decisão do usuário)
 bureau_credito,tipo_credito,manter,usada na agregação,"vira: cartao_bur_soma, consumo_bur_soma"
 bureau_credito,dias_desde_atualizacao_credito,descartar,usada na agregação,vira: dias_desde_atualizacao_credito_bur_max (voltou por decisão do usuário)
 bureau_credito,valor_anuidade,manter,saiu,não agregada nesta etapa
-aplicacoes_anteriores,tipo_contrato,manter,saiu,não agregada nesta etapa
-aplicacoes_anteriores,valor_anuidade,manter,usada na agregação,vira: valor_anuidade_ant_media
-aplicacoes_anteriores,valor_aplicacao,manter,usada na agregação,vira: valor_aplicacao_ant_media
-aplicacoes_anteriores,valor_emprestimo,descartar,saiu,Etapa 1 (redundante): |r|=0.976 com valor_aplicacao
+aplicacoes_anteriores,tipo_contrato,manter,usada na agregação,vira: tipo_contrato_ant_ultimo
+aplicacoes_anteriores,valor_anuidade,manter,usada na agregação,"vira: valor_anuidade_ant_media, taxa_juros_ant_media, taxa_juros_ant3_media, valor_anuidade_ant3_media, valor_anuidade_ant3_max, taxa_juros_ant5_media, valor_anuidade_ant5_media, valor_anuidade_ant5_max, taxa_juros_ant_ultimo"
+aplicacoes_anteriores,valor_aplicacao,manter,usada na agregação,"vira: valor_aplicacao_ant_media, recebeu_vs_pediu_ant_media, recebeu_vs_pediu_ant3_media, recebeu_vs_pediu_ant5_media"
+aplicacoes_anteriores,valor_emprestimo,descartar,usada na agregação,"vira: recebeu_vs_pediu_ant_media, taxa_juros_ant_media, recebeu_vs_pediu_ant3_media, taxa_juros_ant3_media, recebeu_vs_pediu_ant5_media, taxa_juros_ant5_media, taxa_juros_ant_ultimo (voltou por decisão do usuário)"
 aplicacoes_anteriores,valor_entrada,manter,saiu,não agregada nesta etapa
-aplicacoes_anteriores,preco_bens,descartar,saiu,Etapa 1 (redundante): |r|=0.993 com valor_emprestimo
+aplicacoes_anteriores,preco_bens,descartar,saiu,não agregada nesta etapa
 aplicacoes_anteriores,dia_semana_inicio_processo,manter,saiu,"descreve o processo, não o cliente (decisão do usuário)"
 aplicacoes_anteriores,hora_inicio_processo_appr,manter,saiu,"descreve o processo, não o cliente (decisão do usuário)"
 aplicacoes_anteriores,flag_ultima_aplicacao_por_contrato,descartar,saiu,critério na base agregada: ultima_por_contrato_ant_soma (|r|=0.998 com id_aplicacao_anterior_ant_qtd)
@@ -148,8 +148,8 @@ aplicacoes_anteriores,taxa_entrada,manter,usada na agregação,vira: taxa_entrad
 aplicacoes_anteriores,taxa_juros_primaria,discutir,saiu,"99,66% nulos (decisão do usuário)"
 aplicacoes_anteriores,taxa_juros_privilegiada,discutir,saiu,"99,66% nulos (decisão do usuário)"
 aplicacoes_anteriores,proposito_emprestimo_cash,manter,saiu,não agregada nesta etapa
-aplicacoes_anteriores,status_contrato,manter,usada na agregação,"vira: aprovado_ant_pct, recusado_ant_pct"
-aplicacoes_anteriores,dias_ate_decisao,manter,usada na agregação,vira: dias_ate_decisao_ant_max
+aplicacoes_anteriores,status_contrato,manter,usada na agregação,"vira: aprovado_ant_pct, recusado_ant_pct, aprovado_ant3_pct, recusado_ant3_pct, recusado_ant5_pct, status_contrato_ant_ultimo"
+aplicacoes_anteriores,dias_ate_decisao,manter,usada na agregação,"vira: dias_ate_decisao_ant_max, tipo_contrato_ant_ultimo, combinacao_produto_ant_ultimo, tipo_canal_ant_ultimo, status_contrato_ant_ultimo, taxa_juros_ant_ultimo"
 aplicacoes_anteriores,tipo_pagamento,manter,saiu,não agregada nesta etapa
 aplicacoes_anteriores,codigo_motivo_rejeicao,manter,saiu,não agregada nesta etapa
 aplicacoes_anteriores,tipo_acompanhante,manter,saiu,não agregada nesta etapa
@@ -157,12 +157,12 @@ aplicacoes_anteriores,tipo_cliente,manter,saiu,não agregada nesta etapa
 aplicacoes_anteriores,categoria_bens,manter,saiu,não agregada nesta etapa
 aplicacoes_anteriores,portafolio,manter,saiu,não agregada nesta etapa
 aplicacoes_anteriores,tipo_produto,manter,saiu,não agregada nesta etapa
-aplicacoes_anteriores,tipo_canal,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,tipo_canal,manter,usada na agregação,vira: tipo_canal_ant_ultimo
 aplicacoes_anteriores,area_loja_vendedor,manter,saiu,não agregada nesta etapa
 aplicacoes_anteriores,industria_vendedor,manter,saiu,não agregada nesta etapa
-aplicacoes_anteriores,qtd_pagamentos,manter,usada na agregação,vira: qtd_pagamentos_ant_media
+aplicacoes_anteriores,qtd_pagamentos,manter,usada na agregação,"vira: qtd_pagamentos_ant_media, taxa_juros_ant_media, taxa_juros_ant3_media, qtd_pagamentos_ant3_media, qtd_pagamentos_ant3_max, taxa_juros_ant5_media, qtd_pagamentos_ant5_media, qtd_pagamentos_ant5_max, taxa_juros_ant_ultimo"
 aplicacoes_anteriores,grupo_rendimento,manter,saiu,não agregada nesta etapa
-aplicacoes_anteriores,combinacao_produto,manter,saiu,não agregada nesta etapa
+aplicacoes_anteriores,combinacao_produto,manter,usada na agregação,vira: combinacao_produto_ant_ultimo
 aplicacoes_anteriores,dias_ate_primeiro_saque,manter,saiu,não agregada nesta etapa
 aplicacoes_anteriores,dias_ate_primeira_parcela_vencida,manter,usada na agregação,"vira: duracao_contrato_ant_media, duracao_contrato_ant_max"
 aplicacoes_anteriores,dias_ultima_parcela_vencida_v1,manter,usada na agregação,"vira: termino_vs_previsto_ant_media, termino_vs_previsto_ant_max"
@@ -171,12 +171,12 @@ aplicacoes_anteriores,dias_ate_termino,manter,usada na agregação,"vira: duraca
 aplicacoes_anteriores,flag_seguro_aprovacao,manter,saiu,não agregada nesta etapa
 saldo_bureau_mensal,mes_relativo,manter,usada na agregação,vira: mes_relativo_sbm_qtd_bur_media
 saldo_bureau_mensal,status_balance,manter,usada na agregação,"vira: status_atraso_sbm_pct_bur_media, pior_status_sbm_max_bur_media"
-pagamentos,numero_versao_parcela,manter,usada na agregação,"vira: atraso_parcela_pag_media_ant_media, atraso_parcela_pag_media_ant_max, atraso_parcela_pag_max_ant_media, atraso_parcela_pag_max_ant_max"
-pagamentos,numero_parcela,manter,usada na agregação,"vira: atraso_parcela_pag_media_ant_media, atraso_parcela_pag_media_ant_max, atraso_parcela_pag_max_ant_media, atraso_parcela_pag_max_ant_max"
-pagamentos,dias_parcela,manter,usada na agregação,"vira: atraso_parcela_pag_media_ant_media, atraso_parcela_pag_media_ant_max, atraso_parcela_pag_max_ant_media, atraso_parcela_pag_max_ant_max, parcela_atrasada_pag_media_ant_media, parcela_atrasada_pag_media_ant_max"
-pagamentos,dias_entrada_pagamento,manter,usada na agregação,"vira: atraso_parcela_pag_media_ant_media, atraso_parcela_pag_media_ant_max, atraso_parcela_pag_max_ant_media, atraso_parcela_pag_max_ant_max, parcela_atrasada_pag_media_ant_media, parcela_atrasada_pag_media_ant_max (voltou por decisão do usuário)"
-pagamentos,valor_parcela_esperado,manter,usada na agregação,"vira: falta_pagar_pag_soma_ant_media, falta_pagar_pag_soma_ant_max"
-pagamentos,valor_pagamento_real,manter,usada na agregação,"vira: falta_pagar_pag_soma_ant_media, falta_pagar_pag_soma_ant_max"
+pagamentos,numero_versao_parcela,manter,usada na agregação,"vira: atraso_parcela_pag_media_ant_media, atraso_parcela_pag_media_ant_max, atraso_parcela_pag_max_ant_media, atraso_parcela_pag_max_ant_max, atraso_parcela_pag90_media_ant_media, atraso_parcela_pag90_max_ant_media, atraso_parcela_pag180_media_ant_media, atraso_parcela_pag180_max_ant_media, atraso_parcela_pag365_media_ant_media, atraso_parcela_pag365_media_ant_max, atraso_parcela_pag365_max_ant_media, atraso_parcela_pag365_max_ant_max"
+pagamentos,numero_parcela,manter,usada na agregação,"vira: atraso_parcela_pag_media_ant_media, atraso_parcela_pag_media_ant_max, atraso_parcela_pag_max_ant_media, atraso_parcela_pag_max_ant_max, atraso_parcela_pag90_media_ant_media, atraso_parcela_pag90_max_ant_media, atraso_parcela_pag180_media_ant_media, atraso_parcela_pag180_max_ant_media, atraso_parcela_pag365_media_ant_media, atraso_parcela_pag365_media_ant_max, atraso_parcela_pag365_max_ant_media, atraso_parcela_pag365_max_ant_max"
+pagamentos,dias_parcela,manter,usada na agregação,"vira: atraso_parcela_pag_media_ant_media, atraso_parcela_pag_media_ant_max, atraso_parcela_pag_max_ant_media, atraso_parcela_pag_max_ant_max, parcela_atrasada_pag_media_ant_media, parcela_atrasada_pag_media_ant_max, atraso_parcela_pag90_media_ant_media, atraso_parcela_pag90_max_ant_media, parcela_atrasada_pag90_media_ant_media, atraso_parcela_pag180_media_ant_media, atraso_parcela_pag180_max_ant_media, parcela_atrasada_pag180_media_ant_media, atraso_parcela_pag365_media_ant_media, atraso_parcela_pag365_media_ant_max, atraso_parcela_pag365_max_ant_media, atraso_parcela_pag365_max_ant_max, parcela_atrasada_pag365_media_ant_media, parcela_atrasada_pag365_media_ant_max"
+pagamentos,dias_entrada_pagamento,manter,usada na agregação,"vira: atraso_parcela_pag_media_ant_media, atraso_parcela_pag_media_ant_max, atraso_parcela_pag_max_ant_media, atraso_parcela_pag_max_ant_max, parcela_atrasada_pag_media_ant_media, parcela_atrasada_pag_media_ant_max, atraso_parcela_pag90_media_ant_media, atraso_parcela_pag90_max_ant_media, parcela_atrasada_pag90_media_ant_media, atraso_parcela_pag180_media_ant_media, atraso_parcela_pag180_max_ant_media, parcela_atrasada_pag180_media_ant_media, atraso_parcela_pag365_media_ant_media, atraso_parcela_pag365_media_ant_max, atraso_parcela_pag365_max_ant_media, atraso_parcela_pag365_max_ant_max, parcela_atrasada_pag365_media_ant_media, parcela_atrasada_pag365_media_ant_max (voltou por decisão do usuário)"
+pagamentos,valor_parcela_esperado,manter,usada na agregação,"vira: falta_pagar_pag_soma_ant_media, falta_pagar_pag_soma_ant_max, falta_pagar_pag90_soma_ant_media, falta_pagar_pag90_soma_ant_max, falta_pagar_pag180_soma_ant_media, falta_pagar_pag180_soma_ant_max, falta_pagar_pag365_soma_ant_media, falta_pagar_pag365_soma_ant_max, falta_pagar_pag1000_media_ant_media, falta_pagar_pag1000_media_ant_max, esperado_pag_max_ant_media, esperado_pag_max_ant_max"
+pagamentos,valor_pagamento_real,manter,usada na agregação,"vira: falta_pagar_pag_soma_ant_media, falta_pagar_pag_soma_ant_max, falta_pagar_pag90_soma_ant_media, falta_pagar_pag90_soma_ant_max, falta_pagar_pag180_soma_ant_media, falta_pagar_pag180_soma_ant_max, falta_pagar_pag365_soma_ant_media, falta_pagar_pag365_soma_ant_max, falta_pagar_pag1000_media_ant_media, falta_pagar_pag1000_media_ant_max"
 pos,mes_relativo,manter,usada na agregação,"vira: mes_relativo_pos_qtd_ant_media, mes_relativo_pos_qtd_ant_max"
 pos,qtd_parcelas,manter,saiu,não agregada nesta etapa
 pos,qtd_parcelas_futuras,manter,usada na agregação,"vira: qtd_parcelas_futuras_pos_recente_ant_media, qtd_parcelas_futuras_pos_recente_ant_max"
